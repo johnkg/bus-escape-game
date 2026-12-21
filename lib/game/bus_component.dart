@@ -98,22 +98,31 @@ class BusComponent extends PositionComponent
   }
 
   int? _liftSlot;
+  bool _lifting = false;
 
   /// True once the vehicle may pull into its bay (the last one has left).
   bool Function()? _gate;
 
   void _startLift(int slot) {
+    _lifting = true;
     final onArrived = _onArrived!;
     _onArrived = null;
-    final c = game.layout.laneSlotRect(slot).center;
-    final target = Vector2(c.dx, c.dy) - size / 2;
-    add(
-      MoveEffect.to(
-        target,
-        EffectController(duration: liftSeconds, curve: Curves.easeInOutCubic),
-        onComplete: onArrived,
-      ),
-    );
+    final bay = game.layout.laneSlotRect(slot);
+    final target = Vector2(bay.center.dx, bay.center.dy);
+    position += size / 2;
+    anchor = Anchor.center;
+    final ratio = laneCellSize(bay, _parked) / game.layout.cellSize;
+    final turn = switch (bus.dir) {
+      Direction.north => 0.0,
+      Direction.east => -pi / 2,
+      Direction.west => pi / 2,
+      Direction.south => pi,
+    };
+    EffectController motion() =>
+        EffectController(duration: liftSeconds, curve: Curves.easeInOutCubic);
+    add(ScaleEffect.to(Vector2.all(ratio), motion()));
+    add(RotateEffect.by(turn, motion()));
+    add(MoveEffect.to(target, motion(), onComplete: onArrived));
   }
 
   // Flight state: the vehicle follows [_route] (centre points), turning at
@@ -123,7 +132,6 @@ class BusComponent extends PositionComponent
   double _flightDuration = 1;
   Direction _heading = Direction.north;
   int _slot = 0;
-  bool _inBay = false;
   VoidCallback? _onArrived;
 
   /// Room a vehicle leaves between itself and the lot, or the screen edge,
@@ -235,12 +243,7 @@ class BusComponent extends PositionComponent
       if (left <= seg || i == route.length - 1) {
         final t = seg == 0 ? 1.0 : (left / seg).clamp(0.0, 1.0);
         position = route[i - 1] + (route[i] - route[i - 1]) * t;
-        _applyPose(
-          route[i - 1],
-          route[i],
-          last: i == route.length - 1,
-          morph: morph,
-        );
+        _applyPose(route[i - 1], route[i], morph: morph);
         break;
       }
       left -= seg;
@@ -253,28 +256,17 @@ class BusComponent extends PositionComponent
     }
   }
 
-  void _applyPose(
-    Vector2 from,
-    Vector2 to, {
-    bool last = false,
-    double morph = 0,
-  }) {
+  void _applyPose(Vector2 from, Vector2 to, {double morph = 0}) {
     final d = to - from;
     final h = d.x.abs() > d.y.abs()
         ? (d.x > 0 ? Direction.east : Direction.west)
         : (d.y > 0 ? Direction.south : Direction.north);
     _heading = h;
-    _inBay = last && h == Direction.north;
-    final cell = game.layout.cellSize;
-    final slot = game.layout.laneSlotRect(_slot);
-    if (_inBay) {
-      size = Vector2(slot.width, slot.height);
-      return;
-    }
-    final lane = laneVehicleSize(slot, _parked); // nose up: (wide, long)
-    final long = bus.length * cell + (lane.height - bus.length * cell) * morph;
-    final wide = cell + (lane.width - cell) * morph;
-    size = h.isHorizontal ? Vector2(long, wide) : Vector2(wide, long);
+    final initial = game.layout.cellSize;
+    final target = laneCellSize(game.layout.laneSlotRect(_slot), _parked);
+    final cell = initial + (target - initial) * morph;
+    final length = cell * bus.length;
+    size = h.isHorizontal ? Vector2(length, cell) : Vector2(cell, length);
   }
 
   /// A blocked vehicle jolts this far forward and back.
@@ -295,9 +287,6 @@ class BusComponent extends PositionComponent
     );
   }
 
-  /// Gap between neighbouring jam vehicles, as a share of a cell.
-  static const double _jamInset = 0.06;
-
   // Hint glow: a pulsing white ring round the roof.
   static const double _pulseBase = 0.55;
   static const double _pulseDepth = 0.45;
@@ -313,19 +302,10 @@ class BusComponent extends PositionComponent
 
   @override
   void render(Canvas canvas) {
-    final cell = game.layout.cellSize;
-    if (_route != null && _inBay) {
-      paintLaneVehicle(
-        canvas,
-        Rect.fromLTWH(0, 0, size.x, size.y),
-        _parked,
-        symbols: game.showSymbols,
-      );
-      return;
-    }
-    final flying = _route != null;
-    final dir = flying ? _heading : bus.dir;
-    final r = Rect.fromLTWH(0, 0, size.x, size.y).deflate(cell * _jamInset);
+    final cell = min(size.x, size.y);
+    final flying = _route != null || _lifting;
+    final dir = _route != null ? _heading : bus.dir;
+    final r = Rect.fromLTWH(0, 0, size.x, size.y).deflate(cell * vehicleInset);
     final roof = paintVehicle(
       canvas,
       r,

@@ -50,10 +50,10 @@ class GameLayout {
   /// A jam cell is at most this much wider than a lane bay.
   static const double _maxCellToBay = 1.15;
 
-  static const double roadTop = 240;
-  static const double roadHeight = 110;
-  static const double laneTop = 250;
-  static const double laneHeight = 70;
+  static const double roadTop = 222;
+  static const double roadHeight = 128;
+  static const double laneTop = 229;
+  static const double laneHeight = 96;
 
   /// Centre line of the strip below the bays that vehicles drive along.
   static const double driveY = 336;

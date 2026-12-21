@@ -8,6 +8,9 @@ import 'palette.dart';
 /// How far the roof sits above the base, as a fraction of a cell.
 const double vehicleDepthFactor = 0.17;
 
+/// Clearance on each edge, as a share of the current cell size.
+const double vehicleInset = .06;
+
 /// Maps a vehicle-local (u along its length, v across) into the screen for
 /// a vehicle heading [dir] inside [rect]. u = 0 is the tail, 1 the nose.
 class _Frame {

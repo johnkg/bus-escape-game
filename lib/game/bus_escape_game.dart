@@ -412,14 +412,11 @@ class BusEscapeGame extends FlameGame {
     final bay = _bayOfBus[busId];
     final parked = bay == null ? null : _lane.bays[bay];
     if (bay == null || parked == null || parked.id != busId) return;
-    final seatNo = parked.boarded + (_inFlight[bay] ?? 0);
     _inFlight[bay] = (_inFlight[bay] ?? 0) + 1;
-    final seat = laneSeat(layout.laneSlotRect(bay), parked, seatNo);
     world.add(
       BoardingPassenger(
         from: _queue.take(color) ?? layout.queuePoint(0),
-        to: seat.center,
-        toScale: seat.scale,
+        to: boardingDoor(layout.laneSlotRect(bay), parked),
         colorIndex: color,
         onArrived: () => _passengerSeated(bay, busId),
       ),

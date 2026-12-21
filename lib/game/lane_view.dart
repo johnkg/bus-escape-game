@@ -101,8 +101,8 @@ class LaneView extends PositionComponent with HasGameReference<BusEscapeGame> {
       canvas.save();
       canvas.translate(0, lift);
       paintLaneVehicle(canvas, r, p, symbols: game.showSymbols);
-      paintSeatsLeft(canvas, r, p);
       canvas.restore();
+      paintOccupancy(canvas, r, p);
     }
   }
 
