@@ -18,6 +18,30 @@ class SceneView extends PositionComponent with HasGameReference<BusEscapeGame> {
       const Rect.fromLTWH(0, 0, GameLayout.width, GameLayout.height),
       Paint()..color = pavementColor,
     );
+    // Paving joints stop at the kerb. Keep the play area quieter.
+    final joint = Paint()
+      ..color = const Color(0x15677B9F)
+      ..strokeWidth = 1.8;
+    const pitch = 17.0;
+    for (var x = 0.0; x < GameLayout.width; x += pitch) {
+      canvas.drawLine(
+        Offset(x, _wall.bottom),
+        Offset(x, GameLayout.roadTop),
+        joint,
+      );
+    }
+    for (var y = GameLayout.roadTop - pitch; y >= _wall.bottom; y -= pitch) {
+      canvas.drawLine(Offset(0, y), Offset(GameLayout.width, y), joint);
+    }
+    canvas.drawRect(
+      const Rect.fromLTRB(
+        0,
+        GameLayout.roadTop + GameLayout.roadHeight,
+        GameLayout.width,
+        GameLayout.height,
+      ),
+      Paint()..color = const Color(0xFFCED9E9),
+    );
     _paintBuilding(canvas);
     _paintLot(canvas);
   }
@@ -217,7 +241,7 @@ class SceneView extends PositionComponent with HasGameReference<BusEscapeGame> {
       ..color = lotLineColor
       ..style = PaintingStyle.stroke
       ..strokeWidth = _tileLine;
-    final rim = Paint()..color = softShadow;
+    final rim = Paint()..color = const Color(0x0C354A6D);
     for (var r = 0; r < l.rows; r++) {
       for (var c = 0; c < l.cols; c++) {
         if (!level.hasCell(r, c)) continue;

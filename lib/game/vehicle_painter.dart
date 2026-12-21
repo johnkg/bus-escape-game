@@ -104,13 +104,14 @@ Rect paintVehicle(
     _end(canvas, base, dir == Direction.south, car, rise, w);
   }
   final f = _Frame(roof, dir);
-  paintShell(canvas, roof, Radius.circular(radius.x * .87), color);
+
   if (car) {
+    paintShell(canvas, roof, Radius.circular(radius.x * .87), color);
     _car(canvas, f, color, w);
   } else {
     _coach(canvas, f, kind, color, w);
   }
-  _lights(canvas, f, w);
+  if (car) _lights(canvas, f, w);
   if (showArrow) {
     final position = switch (kind) {
       VehicleKind.policeCar || VehicleKind.ambulance => .24,
@@ -118,7 +119,12 @@ Rect paintVehicle(
       VehicleKind.sedan => .45,
       _ => .5,
     };
-    _paintArrow(canvas, f.at(position, .5), w * (car ? .56 : .61), dir);
+    final scale = switch (kind) {
+      VehicleKind.bus || VehicleKind.coaster => dir.isHorizontal ? .70 : .84,
+      VehicleKind.sedan => .66,
+      _ => .56,
+    };
+    _paintArrow(canvas, f.at(position, .5), w * scale, dir);
   }
   return roof;
 }
@@ -137,9 +143,9 @@ void _side(Canvas canvas, _Frame f, VehicleKind kind, double rise, double w) {
       f.rect.left + w * .11,
       bottom - rise * 1.25,
       f.rect.right - w * .11,
-      bottom - rise * .39,
+      bottom - rise * .40,
     );
-    fillRounded(canvas, band, sideWindowColor, w * .055);
+    fillRounded(canvas, band, const Color(0xFF94B4D6), w * .055);
     final pitch = band.width / count;
     for (var i = 0; i < count; i++) {
       final pane = Rect.fromLTWH(
@@ -151,7 +157,16 @@ void _side(Canvas canvas, _Frame f, VehicleKind kind, double rise, double w) {
       if (fire) {
         fillRounded(canvas, pane, steelColor, w * .02);
       } else {
-        paintGlass(canvas, pane, w * .028);
+        fillRounded(canvas, pane, sideWindowColor, w * .037);
+        if (i % 3 == 1) {
+          canvas.drawLine(
+            pane.bottomLeft.translate(w * .06, -w * .02),
+            pane.topCenter,
+            Paint()
+              ..color = const Color(0x6659A6EE)
+              ..strokeWidth = w * .045,
+          );
+        }
       }
     }
     fillRounded(
@@ -161,6 +176,7 @@ void _side(Canvas canvas, _Frame f, VehicleKind kind, double rise, double w) {
       w * .012,
     );
   }
+  _bumper(canvas, f.rect, w);
   final wheels = kind == VehicleKind.bus
       ? const [.16, .265, .84]
       : const [.19, .81];
@@ -209,7 +225,8 @@ void _end(
       w * .075,
     );
   }
-  final line = base.bottom - rise * .28;
+  _bumper(canvas, base, w);
+  final line = base.bottom - rise * .34;
   fillRounded(
     canvas,
     Rect.fromCenter(
@@ -319,38 +336,77 @@ void _beacons(Canvas canvas, _Frame f, double u, double w) {
   }
 }
 
+void _bumper(Canvas canvas, Rect base, double w) {
+  final strip = Rect.fromLTRB(
+    base.left + w * .075,
+    base.bottom - w * .075,
+    base.right - w * .075,
+    base.bottom - w * .012,
+  );
+  canvas.drawRRect(
+    RRect.fromRectAndRadius(strip, Radius.circular(w * .03)),
+    Paint()
+      ..shader = Gradient.linear(strip.topCenter, strip.bottomCenter, const [
+        Color(0xFFF4F8FF),
+        Color(0xFF8A9CB7),
+      ]),
+  );
+}
+
+/// A broad enamel roof with a narrow rolled edge leaves the arrow clear.
 void _coach(Canvas canvas, _Frame f, VehicleKind kind, Color color, double w) {
-  final long = kind == VehicleKind.bus;
-  final glassStart = long ? .944 : .892;
-  if (f.dir != Direction.south) {
-    paintGlass(canvas, f.box(glassStart, .055, .98, .945), w * .075);
-  }
-  for (final v in [.08, .92]) {
-    canvas.drawLine(
-      f.at(.065, v),
-      f.at(glassStart - .03, v),
-      Paint()
-        ..color = const Color(0x66FFFFFF)
-        ..strokeCap = StrokeCap.round
-        ..strokeWidth = w * .025,
-    );
+  final roof = f.rect;
+  final rim = RRect.fromRectAndRadius(roof, Radius.circular(w * .14));
+  canvas.drawRRect(
+    rim.shift(Offset(0, w * .034)),
+    Paint()..color = shade(color, -.20),
+  );
+  canvas.drawRRect(
+    rim,
+    Paint()
+      ..shader = Gradient.linear(
+        roof.topCenter,
+        roof.bottomCenter,
+        [
+          Color.lerp(color, white, .28)!,
+          color,
+          shade(color, -.025),
+          shade(color, -.13),
+        ],
+        const [0, .13, .91, 1],
+      ),
+  );
+  canvas.drawRRect(
+    rim,
+    Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = w * .025
+      ..color = Color.lerp(color, glassColor, .42)!,
+  );
+  if (f.dir.isHorizontal) {
+    // The windscreen wraps round the leading edge of the cab.
+    final nose = w * .105 / roof.width;
+    paintGlass(canvas, f.box(1 - nose, .11, 1, .89), w * .04);
+  } else if (f.dir == Direction.north) {
+    final nose = w * .19 / roof.height;
+    paintGlass(canvas, f.box(1 - nose, .085, .993, .915), w * .06);
   }
   if (kind == VehicleKind.ambulance) {
     fillRounded(canvas, f.box(.42, .395, .68, .605), crossRed, w * .028);
     fillRounded(canvas, f.box(.502, .19, .598, .81), crossRed, w * .028);
     _beacons(canvas, f, .786, w);
   } else if (kind == VehicleKind.fireTruck) {
-    fillRounded(canvas, f.box(.065, .23, .74, .77), outlineShadow, w * .05);
+    fillRounded(canvas, f.box(.34, .23, .74, .77), outlineShadow, w * .05);
     final rail = Paint()
       ..color = steelColor
       ..strokeWidth = w * .042;
-    for (var i = 0; i < 9; i++) {
-      final u = .09 + .076 * i;
+    for (var i = 0; i < 5; i++) {
+      final u = .37 + .083 * i;
       canvas.drawLine(f.at(u, .30), f.at(u, .70), rail);
     }
     for (final v in [.29, .71]) {
       canvas.drawLine(
-        f.at(.06, v),
+        f.at(.34, v),
         f.at(.74, v),
         rail
           ..color = white
@@ -358,30 +414,6 @@ void _coach(Canvas canvas, _Frame f, VehicleKind kind, Color color, double w) {
       );
     }
     _beacons(canvas, f, .815, w);
-  } else {
-    // Recessed roof vents with a raised surround and shadowed louvers.
-    final half = long ? .061 : .093;
-    for (final u in [.19, .754]) {
-      final vent = f.box(u - half, .235, u + half, .765);
-      fillRounded(canvas, vent.translate(0, w * .04), outlineShadow, w * .068);
-      paintShell(
-        canvas,
-        vent,
-        Radius.circular(w * .068),
-        Color.lerp(color, white, .27)!,
-      );
-      for (var i = -1; i <= 1; i++) {
-        final x = u + i * half * .41;
-        canvas.drawLine(
-          f.at(x, .35),
-          f.at(x, .65),
-          Paint()
-            ..strokeCap = StrokeCap.round
-            ..color = const Color(0x880E2340)
-            ..strokeWidth = w * .035,
-        );
-      }
-    }
   }
 }
 
@@ -401,11 +433,11 @@ void _lights(Canvas canvas, _Frame f, double w) {
 }
 
 // Direction arrow outline, as shares of its size (pointing east).
-const double _arrowTail = 0.5;
+const double _arrowTail = 0.55;
 const double _arrowShaft = 0.16;
 const double _arrowNeck = 0.08;
 const double _arrowHead = 0.36;
-const double _arrowTip = 0.55;
+const double _arrowTip = 0.60;
 
 void _paintArrow(Canvas canvas, Offset c, double size, Direction dir) {
   final angle = switch (dir) {
@@ -431,9 +463,9 @@ void _paintArrow(Canvas canvas, Offset c, double size, Direction dir) {
     path,
     Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = size * .094
+      ..strokeWidth = size * .075
       ..strokeJoin = StrokeJoin.round
-      ..color = const Color(0xAA142548),
+      ..color = const Color(0xCC2E264A),
   );
   canvas.drawPath(path, Paint()..color = white);
   canvas.restore();
