@@ -141,7 +141,7 @@ void paintLaneVehicle(
 
   paintGroundShadow(canvas, body, radius);
   final shell = RRect.fromRectAndRadius(body, radius);
-  canvas.drawRRect(shell, Paint()..color = color);
+  paintShell(canvas, body, radius, color);
   canvas.drawRRect(
     shell,
     Paint()
@@ -150,10 +150,7 @@ void paintLaneVehicle(
       ..color = shade(color, _shellEdgeDarken),
   );
 
-  canvas.drawRRect(
-    RRect.fromRectAndRadius(glass, const Radius.circular(_glassRadius)),
-    Paint()..color = glassColor,
-  );
+  paintGlass(canvas, glass, _glassRadius);
   _laneBadge(canvas, kind, body, glass);
   if (symbols) {
     paintSymbol(
@@ -170,16 +167,11 @@ void paintLaneVehicle(
   );
   for (var i = 0; i < p.capacity; i++) {
     final seat = _seatAt(cab, p, i);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromCenter(
-          center: seat.center,
-          width: seat.size,
-          height: seat.size,
-        ),
-        Radius.circular(seat.size * _seatRadius),
-      ),
-      Paint()..color = seatColor,
+    paintShell(
+      canvas,
+      Rect.fromCenter(center: seat.center, width: seat.size, height: seat.size),
+      Radius.circular(seat.size * _seatRadius),
+      seatColor,
     );
     if (i < p.boarded) {
       final passenger = _passengerOn(seat);

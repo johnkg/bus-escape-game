@@ -102,8 +102,8 @@ class _VehicleStyle {
 }
 
 // Car-sized glass shared by the sedan, police car and ambulance.
-const _windscreen = _Panel(0.56, 0.1, 0.72, 0.9, color: glassColor);
-const _rearGlass = _Panel(0.2, 0.12, 0.32, 0.88, color: glassColor);
+const _windscreen = _Panel(0.60, 0.09, 0.78, 0.91, color: glassColor);
+const _rearGlass = _Panel(0.12, 0.13, 0.26, 0.87, color: glassColor);
 const _carNose = 0.93;
 const _carWheels = [0.24, 0.76];
 const _carCorner = 0.36;
@@ -123,7 +123,7 @@ const Map<VehicleKind, _VehicleStyle> _styles = {
     panels: [
       _windscreen,
       _rearGlass,
-      _Panel(0.34, 0.14, 0.54, 0.86), // roof panel
+      _Panel(0.29, 0.11, 0.58, 0.89), // roof panel
     ],
     headlightsAt: _carNose,
   ),
@@ -134,8 +134,8 @@ const Map<VehicleKind, _VehicleStyle> _styles = {
     panels: [
       _Panel(0.88, 0.12, 0.97, 0.88, color: glassColor),
       _Panel(0.03, 0.14, 0.09, 0.86, color: glassColor),
-      _Panel(0.3, 0.2, 0.46, 0.8, radius: _hatchRadius), // roof hatches
-      _Panel(0.54, 0.2, 0.7, 0.8, radius: _hatchRadius),
+      _Panel(0.17, 0.21, 0.32, 0.79, radius: _hatchRadius), // roof hatches
+      _Panel(0.66, 0.21, 0.81, 0.79, radius: _hatchRadius),
     ],
     headlightsAt: 0.985,
   ),
@@ -147,7 +147,6 @@ const Map<VehicleKind, _VehicleStyle> _styles = {
       _Panel(0.93, 0.12, 0.985, 0.88, color: glassColor),
       _Panel(0.015, 0.14, 0.05, 0.86, color: glassColor),
       _Panel(0.16, 0.2, 0.3, 0.8, radius: _hatchRadius), // roof units
-      _Panel(0.4, 0.2, 0.54, 0.8, radius: _hatchRadius),
       _Panel(0.64, 0.2, 0.78, 0.8, radius: _hatchRadius),
     ],
     headlightsAt: 0.99,
@@ -200,12 +199,8 @@ const Map<VehicleKind, _VehicleStyle> _styles = {
 
 // Shared shading of every jam vehicle.
 const double _sideDarken = -0.2;
-const double _roofLighten = 0.04;
 const double _roofEdgeDarken = -0.22;
 const double _roofEdgeWidth = 1.5;
-const double _roofInset = 0.13; // share of the short side
-const double _roofInsetRadius = 0.2;
-const double _roofInsetLighten = 0.1;
 const double _detailLighten = 0.16;
 const double _outlineDarken = -0.1;
 
@@ -214,8 +209,8 @@ const double _minSideDetailDepth = 4;
 
 /// The direction arrow: its size as a share of the short side, and where it
 /// sits on service vehicles.
-const double _arrowScale = 0.5;
-const double _tailArrowU = 0.3;
+const double _arrowScale = 0.64;
+const double _tailArrowU = 0.19;
 const double _centreV = 0.5;
 
 /// Draws one of the vehicles with a little fake depth: a ground shadow,
@@ -254,7 +249,7 @@ Rect paintVehicle(
 
   // Roof.
   final roof = RRect.fromRectAndRadius(roofRect, radius);
-  canvas.drawRRect(roof, Paint()..color = shade(color, _roofLighten));
+  paintShell(canvas, roofRect, radius, color);
   canvas.drawRRect(
     roof,
     Paint()
@@ -262,14 +257,6 @@ Rect paintVehicle(
       ..strokeWidth = _roofEdgeWidth
       ..color = shade(color, _roofEdgeDarken),
   );
-  canvas.drawRRect(
-    RRect.fromRectAndRadius(
-      roofRect.deflate(short * _roofInset),
-      Radius.circular(short * _roofInsetRadius),
-    ),
-    Paint()..color = shade(color, _roofInsetLighten),
-  );
-
   final f = _Frame(roofRect, dir);
   _paintRoofDetails(canvas, f, style, color);
   if (showArrow) {
@@ -355,7 +342,33 @@ void _paintRoofDetails(
 ) {
   final light = shade(color, _detailLighten);
   for (final p in style.panels) {
-    _fill(canvas, f.box(p.u0, p.v0, p.u1, p.v1), p.color ?? light, p.radius);
+    final rect = f.box(p.u0, p.v0, p.u1, p.v1);
+    if (p.color == glassColor) {
+      paintGlass(canvas, rect, p.radius);
+    } else if (p.color == null) {
+      _fill(
+        canvas,
+        rect.translate(0, rect.shortestSide * .07),
+        shade(color, -.1),
+        p.radius,
+      );
+      paintShell(canvas, rect, Radius.circular(p.radius), light);
+      if (p.radius == _hatchRadius) {
+        for (var i = 1; i <= 3; i++) {
+          final u = p.u0 + (p.u1 - p.u0) * i / 4;
+          canvas.drawLine(
+            f.at(u, .34),
+            f.at(u, .66),
+            Paint()
+              ..color = outlineShadow
+              ..strokeCap = StrokeCap.round
+              ..strokeWidth = rect.shortestSide * .075,
+          );
+        }
+      }
+    } else {
+      _fill(canvas, rect, p.color!, p.radius);
+    }
   }
   if (style.ladder) _paintLadder(canvas, f, shade(color, _outlineDarken));
   final nose = style.headlightsAt;
@@ -444,11 +457,11 @@ void _headlights(Canvas canvas, _Frame f, double u) {
 
 // Direction arrow outline, as shares of its size (pointing east).
 const double _arrowTail = 0.5;
-const double _arrowShaft = 0.13;
+const double _arrowShaft = 0.16;
 const double _arrowNeck = 0.08;
 const double _arrowHead = 0.36;
 const double _arrowTip = 0.55;
-const double _arrowOutline = 2;
+const double _arrowOutline = 2.6;
 
 void _paintArrow(Canvas canvas, Offset c, double size, Direction dir) {
   final angle = switch (dir) {
@@ -476,7 +489,7 @@ void _paintArrow(Canvas canvas, Offset c, double size, Direction dir) {
       ..style = PaintingStyle.stroke
       ..strokeWidth = _arrowOutline
       ..strokeJoin = StrokeJoin.round
-      ..color = outlineShadow,
+      ..color = const Color(0xAA142548),
   );
   canvas.drawPath(path, Paint()..color = white);
   canvas.restore();
