@@ -5,6 +5,7 @@ import 'package:flame/components.dart';
 import 'bus_escape_game.dart';
 import 'layout.dart';
 import 'palette.dart';
+import 'paint_helpers.dart';
 import 'layers.dart';
 
 /// Ground, depot building and the parking lot under the jam.
@@ -36,7 +37,6 @@ class SceneView extends PositionComponent with HasGameReference<BusEscapeGame> {
   static const Rect _firstWindow = Rect.fromLTWH(34, 80, 44, 30);
   static const double _windowPitch = 58;
   static const double _windowRadius = 8;
-  static const double _windowShine = 0.4;
   static const Rect _door = Rect.fromLTWH(288, 92, 32, 42);
   static const double _doorRadius = 8;
   static const Rect _awning = Rect.fromLTWH(280, 80, 48, 13);
@@ -107,19 +107,19 @@ class SceneView extends PositionComponent with HasGameReference<BusEscapeGame> {
         pane,
         const Radius.circular(_windowRadius),
       );
-      canvas.drawRRect(glass, Paint()..color = buildingWindowColor);
-      canvas.drawRRect(
-        RRect.fromRectAndCorners(
-          Rect.fromLTWH(
-            pane.left,
-            pane.top,
-            pane.width,
-            pane.height * _windowShine,
-          ),
-          topLeft: const Radius.circular(_windowRadius),
-          topRight: const Radius.circular(_windowRadius),
-        ),
-        Paint()..color = shade(buildingWindowColor, clayRimShade),
+      paintGlass(canvas, pane, _windowRadius);
+      canvas.drawLine(
+        pane.topCenter,
+        pane.bottomCenter,
+        Paint()
+          ..color = buildingWallRimColor
+          ..strokeWidth = 3,
+      );
+      fillRounded(
+        canvas,
+        Rect.fromLTWH(pane.left - 3, pane.bottom, pane.width + 6, 4),
+        buildingWallRimColor,
+        2,
       );
       canvas.drawRRect(
         glass,
@@ -150,6 +150,20 @@ class SceneView extends PositionComponent with HasGameReference<BusEscapeGame> {
       RRect.fromRectAndRadius(_awning, const Radius.circular(_awningRadius)),
       buildingAwningColor,
     );
+    for (var i = 1; i < 7; i += 2) {
+      final width = _awning.width / 7;
+      fillRounded(
+        canvas,
+        Rect.fromLTWH(
+          _awning.left + width * i,
+          _awning.top,
+          width,
+          _awning.height,
+        ),
+        const Color(0xFFFFF5DE),
+        2,
+      );
+    }
     _paintBusStopSign(canvas);
   }
 
