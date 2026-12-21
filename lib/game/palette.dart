@@ -6,12 +6,12 @@ import '../core/core.dart';
 
 /// Vehicle and passenger colors; indexed by [Bus.colorIndex] / passenger color.
 const List<Color> busColors = [
-  Color(0xFFFA404F), // red
-  Color(0xFF198AFF), // blue
-  Color(0xFF17C779), // green
-  Color(0xFFFFBD16), // yellow
-  Color(0xFF974FF7), // purple
-  Color(0xFFFF60AD), // pink
+  Color(0xFFFF4753), // red
+  Color(0xFF3981FF), // blue
+  Color(0xFF21CC50), // green
+  Color(0xFFFFD444), // yellow
+  Color(0xFFA83CF5), // purple
+  Color(0xFFFF429D), // pink
 ];
 
 // Service vehicle bodies.
@@ -44,10 +44,10 @@ const double clayRimShade = 0.16;
 const Color backgroundColor = Color(0xFF2C3E50);
 
 // Game scene.
-const Color pavementColor = Color(0xFFDFEAF6);
-const Color lotColor = Color(0xFFBCCFE5);
-const Color lotLineColor = Color(0xFFADC2DB);
-const Color roadColor = Color(0xFF596C8C);
+const Color pavementColor = Color(0xFFDDE5F3);
+const Color lotColor = Color(0xFFC6D2E5);
+const Color lotLineColor = Color(0xFFC0CDDF);
+const Color roadColor = Color(0xFF818BA6);
 const Color roadEdgeColor = Color(0xFF394C70);
 const Color bayLineColor = Color(0xFFE9EEF2);
 
@@ -70,7 +70,7 @@ const Color textShadow = Color(0xCC000000);
 
 // Vehicle parts shared by the jam and the lane.
 const Color glassColor = Color(0xFF152C50);
-const Color sideWindowColor = Color(0xFF21395E);
+const Color sideWindowColor = Color(0xFF1E355D);
 const Color tyreColor = Color(0xFF2A2F36);
 const Color steelColor = Color(0xFF9AA4AE);
 const Color ladderRailColor = Color(0xFFCFD6DD);
