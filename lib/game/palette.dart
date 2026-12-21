@@ -75,8 +75,6 @@ const Color tyreColor = Color(0xFF2A2F36);
 const Color steelColor = Color(0xFF9AA4AE);
 const Color ladderRailColor = Color(0xFFCFD6DD);
 const Color headlightColor = Color(0xFFFFF3B0);
-const Color seatColor = Color(0xFF97B6D4);
-const Color cabinFloorColor = Color(0xFF334969);
 
 // Service liveries and uniforms.
 const Color policeBlue = Color(0xFF2B4C9B);
