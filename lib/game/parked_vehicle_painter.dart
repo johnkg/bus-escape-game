@@ -140,6 +140,7 @@ void paintLaneVehicle(
   );
 
   paintGroundShadow(canvas, body, radius);
+  paintChassis(canvas, body.translate(0, body.width * .065), radius, color);
   final shell = RRect.fromRectAndRadius(body, radius);
   paintShell(canvas, body, radius, color);
   canvas.drawRRect(
@@ -150,6 +151,30 @@ void paintLaneVehicle(
       ..color = shade(color, _shellEdgeDarken),
   );
 
+  final w = body.width;
+  for (final side in [-1, 1]) {
+    final x = body.center.dx + side * w * .315;
+    fillRounded(
+      canvas,
+      Rect.fromCenter(
+        center: Offset(x, body.bottom - w * .024),
+        width: w * .145,
+        height: w * .065,
+      ),
+      beaconRed,
+      w * .025,
+    );
+    fillRounded(
+      canvas,
+      Rect.fromCenter(
+        center: Offset(body.center.dx + side * w * .492, glass.bottom + 2),
+        width: w * .10,
+        height: w * .067,
+      ),
+      tyreColor,
+      w * .026,
+    );
+  }
   paintGlass(canvas, glass, _glassRadius);
   _laneBadge(canvas, kind, body, glass);
   if (symbols) {
@@ -163,7 +188,13 @@ void paintLaneVehicle(
 
   canvas.drawRRect(
     RRect.fromRectAndRadius(cab, const Radius.circular(_cabRadius)),
-    Paint()..color = cabinFloorColor,
+    Paint()
+      ..shader = Gradient.linear(
+        cab.topCenter,
+        cab.bottomCenter,
+        const [tyreColor, cabinFloorColor, sideWindowColor],
+        const [0, .25, 1],
+      ),
   );
   for (var i = 0; i < p.capacity; i++) {
     final seat = _seatAt(cab, p, i);
