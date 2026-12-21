@@ -9,19 +9,51 @@ void fillRounded(Canvas canvas, Rect rect, Color color, double radius) =>
       Paint()..color = color,
     );
 
-/// Offset and spread of the shadow every vehicle casts on the ground.
-const Offset _groundShadowOffset = Offset(1.5, 2.5);
-const double _groundShadowSpread = 1;
+/// Tight contact shadow and softer cast shadow from the upper left light.
+void paintGroundShadow(Canvas canvas, Rect body, Radius radius) {
+  final size = body.shortestSide;
+  final shape = RRect.fromRectAndRadius(body, radius);
+  canvas.drawRRect(
+    shape.shift(Offset(size * .055, size * .07)),
+    Paint()
+      ..color = const Color(0x66314766)
+      ..maskFilter = MaskFilter.blur(BlurStyle.normal, size * .064),
+  );
+  canvas.drawRRect(
+    shape.shift(Offset(0, size * .035)),
+    Paint()..color = const Color(0x7712223A),
+  );
+}
 
-/// The soft shadow under a vehicle whose body is [body].
-void paintGroundShadow(Canvas canvas, Rect body, Radius radius) =>
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        body.shift(_groundShadowOffset).inflate(_groundShadowSpread),
-        radius,
+/// The lower body wraps around each corner, with a dark sill at the bottom.
+void paintChassis(Canvas canvas, Rect body, Radius radius, Color color) {
+  final shape = RRect.fromRectAndRadius(body, radius);
+  canvas.drawRRect(
+    shape,
+    Paint()
+      ..shader = Gradient.linear(
+        body.centerLeft,
+        body.centerRight,
+        [
+          Color.lerp(color, glassColor, .68)!,
+          color,
+          shade(color, -.09),
+          Color.lerp(color, glassColor, .7)!,
+        ],
+        const [0, .09, .89, 1],
       ),
-      Paint()..color = shadowColor,
-    );
+  );
+  canvas.drawRRect(
+    shape,
+    Paint()
+      ..shader = Gradient.linear(
+        body.topCenter,
+        body.bottomCenter,
+        const [Color(0x00132238), Color(0x25132238), Color(0xAA091325)],
+        const [0, .87, 1],
+      ),
+  );
+}
 
 /// Starts a layer over [bounds] drawn at [opacity]; pair with
 /// `canvas.restore()`.

@@ -39,187 +39,8 @@ class _Frame {
       Rect.fromPoints(at(u0, v0), at(u1, v1));
 }
 
-/// Default corner radius of small painted parts, in pixels.
-const double _partRadius = 3;
-
-void _fill(Canvas canvas, Rect r, Color c, [double radius = _partRadius]) =>
-    fillRounded(canvas, r, c, radius);
-
-/// A rounded rectangle on the roof, in vehicle-local (u, v) coordinates.
-/// A null [color] means a lighter shade of the body.
-class _Panel {
-  const _Panel(
-    this.u0,
-    this.v0,
-    this.u1,
-    this.v1, {
-    this.color,
-    this.radius = _partRadius,
-  });
-
-  final double u0;
-  final double v0;
-  final double u1;
-  final double v1;
-  final Color? color;
-  final double radius;
-}
-
-/// Everything that makes one vehicle kind look like itself in the jam.
-class _VehicleStyle {
-  const _VehicleStyle({
-    required this.cornerFactor,
-    required this.sideWindows,
-    required this.wheels,
-    required this.panels,
-    this.headlightsAt,
-    this.arrowAtTail = false,
-    this.lockers = false,
-    this.ladder = false,
-  });
-
-  /// Corner radius as a share of the short side.
-  final double cornerFactor;
-
-  /// Windows along the side panel (when the long side faces us).
-  final int sideWindows;
-
-  /// Wheel positions along the length (0 = tail, 1 = nose).
-  final List<double> wheels;
-
-  /// Glass and roof details, painted in order.
-  final List<_Panel> panels;
-
-  /// Where along the length the headlights sit, if it has any.
-  final double? headlightsAt;
-
-  /// Service vehicles keep their roof gear clear of the direction arrow.
-  final bool arrowAtTail;
-
-  /// Fire truck: equipment lockers instead of windows, ladder on the roof.
-  final bool lockers;
-  final bool ladder;
-}
-
-// Car-sized glass shared by the sedan, police car and ambulance.
-const _windscreen = _Panel(0.60, 0.09, 0.78, 0.91, color: glassColor);
-const _rearGlass = _Panel(0.12, 0.13, 0.26, 0.87, color: glassColor);
-const _carNose = 0.93;
-const _carWheels = [0.24, 0.76];
-const _carCorner = 0.36;
-const _carSideWindows = 3;
-
-/// Thin parts such as light bars use smaller corners.
-const double _thinRadius = 2;
-const double _hatchRadius = 2.5;
-const double _beaconRadius = 1.5;
-const double _stripeRadius = 1;
-
-const Map<VehicleKind, _VehicleStyle> _styles = {
-  VehicleKind.sedan: _VehicleStyle(
-    cornerFactor: _carCorner,
-    sideWindows: _carSideWindows,
-    wheels: _carWheels,
-    panels: [
-      _windscreen,
-      _rearGlass,
-      _Panel(0.29, 0.11, 0.58, 0.89), // roof panel
-    ],
-    headlightsAt: _carNose,
-  ),
-  VehicleKind.coaster: _VehicleStyle(
-    cornerFactor: 0.28,
-    sideWindows: 5,
-    wheels: _carWheels,
-    panels: [
-      _Panel(0.88, 0.12, 0.97, 0.88, color: glassColor),
-      _Panel(0.03, 0.14, 0.09, 0.86, color: glassColor),
-      _Panel(0.17, 0.21, 0.32, 0.79, radius: _hatchRadius), // roof hatches
-      _Panel(0.66, 0.21, 0.81, 0.79, radius: _hatchRadius),
-    ],
-    headlightsAt: 0.985,
-  ),
-  VehicleKind.bus: _VehicleStyle(
-    cornerFactor: 0.22,
-    sideWindows: 9,
-    wheels: [0.14, 0.5, 0.86],
-    panels: [
-      _Panel(0.93, 0.12, 0.985, 0.88, color: glassColor),
-      _Panel(0.015, 0.14, 0.05, 0.86, color: glassColor),
-      _Panel(0.16, 0.2, 0.3, 0.8, radius: _hatchRadius), // roof units
-      _Panel(0.64, 0.2, 0.78, 0.8, radius: _hatchRadius),
-    ],
-    headlightsAt: 0.99,
-  ),
-  VehicleKind.policeCar: _VehicleStyle(
-    cornerFactor: _carCorner,
-    sideWindows: _carSideWindows,
-    wheels: _carWheels,
-    arrowAtTail: true,
-    panels: [
-      _windscreen,
-      _rearGlass,
-      _Panel(0.34, 0.12, 0.54, 0.88, color: policeBlue), // roof
-      _Panel(0.4, 0.2, 0.48, 0.5, color: beaconRed, radius: _thinRadius),
-      _Panel(0.4, 0.5, 0.48, 0.8, color: beaconBlue, radius: _thinRadius),
-      _Panel(0.76, 0.42, 0.9, 0.58, color: policeBlue, radius: _thinRadius),
-    ],
-    headlightsAt: _carNose,
-  ),
-  VehicleKind.ambulance: _VehicleStyle(
-    cornerFactor: _carCorner,
-    sideWindows: _carSideWindows,
-    wheels: _carWheels,
-    arrowAtTail: true,
-    panels: [
-      _windscreen,
-      _rearGlass,
-      // Red cross on the roof.
-      _Panel(0.3, 0.41, 0.55, 0.59, color: crossRed, radius: _beaconRadius),
-      _Panel(0.38, 0.25, 0.47, 0.75, color: crossRed, radius: _beaconRadius),
-      // Beacons.
-      _Panel(0.76, 0.3, 0.82, 0.48, color: beaconRed, radius: _beaconRadius),
-      _Panel(0.76, 0.52, 0.82, 0.7, color: beaconBlue, radius: _beaconRadius),
-    ],
-    headlightsAt: _carNose,
-  ),
-  VehicleKind.fireTruck: _VehicleStyle(
-    cornerFactor: 0.2,
-    sideWindows: 0,
-    wheels: [0.18, 0.5, 0.84],
-    arrowAtTail: true,
-    lockers: true,
-    ladder: true,
-    panels: [
-      _Panel(0.86, 0.12, 0.97, 0.88, color: glassColor), // cab glass
-      _Panel(0.8, 0.3, 0.84, 0.7, color: beaconBlue, radius: _beaconRadius),
-    ],
-  ),
-};
-
-// Shared shading of every jam vehicle.
-const double _sideDarken = -0.2;
-const double _roofEdgeDarken = -0.22;
-const double _roofEdgeWidth = 1.5;
-const double _detailLighten = 0.16;
-const double _outlineDarken = -0.1;
-
-/// Below this depth the side panel is too thin for windows and wheels.
-const double _minSideDetailDepth = 4;
-
-/// The direction arrow: its size as a share of the short side, and where it
-/// sits on service vehicles.
-const double _arrowScale = 0.64;
-const double _tailArrowU = 0.19;
-const double _centreV = 0.5;
-
-/// Draws one of the vehicles with a little fake depth: a ground shadow,
-/// a darker side panel (with windows and wheels when the long side faces
-/// us), and the roof with glass, kind-specific details and, optionally, a
-/// direction arrow.
-///
-/// [footprint] is the vehicle's top-down rectangle. Returns the roof rect
-/// so callers can add overlays (symbols, hint glow).
+/// Project the roof above the chassis, reserving space inside the cell for
+/// the near side. Vans and buses stand taller than passenger cars.
 Rect paintVehicle(
   Canvas canvas,
   Rect footprint,
@@ -230,229 +51,350 @@ Rect paintVehicle(
   bool showArrow = true,
 }) {
   final kind = VehicleKind.of(length: length, colorIndex: colorIndex);
-  final style = _styles[kind]!;
+  final car = kind == VehicleKind.sedan || kind == VehicleKind.policeCar;
   final color = colorFor(colorIndex);
-  final short = min(footprint.width, footprint.height);
-  final radius = Radius.circular(short * style.cornerFactor);
-
-  final roofRect = footprint.translate(0, -depth / 2);
-  final baseRect = footprint.translate(0, depth / 2);
-
-  paintGroundShadow(canvas, baseRect, radius);
-
-  // Side panel (darker): windows, wheels.
-  final base = RRect.fromRectAndRadius(baseRect, radius);
-  canvas.drawRRect(base, Paint()..color = shade(color, _sideDarken));
-  if (dir.isHorizontal && depth >= _minSideDetailDepth) {
-    _paintSide(canvas, baseRect, style, depth, short);
-  }
-
-  // Roof.
-  final roof = RRect.fromRectAndRadius(roofRect, radius);
-  paintShell(canvas, roofRect, radius, color);
-  canvas.drawRRect(
-    roof,
-    Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = _roofEdgeWidth
-      ..color = shade(color, _roofEdgeDarken),
+  final w = footprint.shortestSide;
+  final rise = min(depth * (car ? 1.12 : 1.85), w * (car ? .22 : .37));
+  final radius = Radius.circular(w * (car ? .32 : .18));
+  final base = Rect.fromLTRB(
+    footprint.left,
+    footprint.top + rise,
+    footprint.right,
+    footprint.bottom,
   );
-  final f = _Frame(roofRect, dir);
-  _paintRoofDetails(canvas, f, style, color);
-  if (showArrow) {
-    final c = style.arrowAtTail ? f.at(_tailArrowU, _centreV) : roofRect.center;
-    _paintArrow(canvas, c, short * _arrowScale, dir);
-  }
-  return roofRect;
-}
-
-// Side panel layout, as shares of the short side, the depth or a slot.
-const double _sideEndMargin = 0.25;
-const double _windowGap = 0.12;
-const double _windowWidth = 0.76;
-const double _windowTop = 0.85;
-const double _windowHeight = 0.55;
-const double _windowRadius = 1.5;
-const int _lockerCount = 3;
-const double _lockerEndMargin = 0.15;
-const double _lockerGap = 0.1;
-const double _lockerWidth = 0.8;
-const double _wheelRadius = 0.42;
-const double _wheelSink = 0.2;
-const double _hubRadius = 0.4;
-
-void _paintSide(
-  Canvas canvas,
-  Rect baseRect,
-  _VehicleStyle style,
-  double depth,
-  double short,
-) {
-  final n = style.sideWindows;
-  if (!style.lockers) {
-    final slot = (baseRect.width - short * _sideEndMargin * 2) / n;
-    for (var i = 0; i < n; i++) {
-      final x =
-          baseRect.left + short * _sideEndMargin + i * slot + slot * _windowGap;
-      _fill(
-        canvas,
-        Rect.fromLTWH(
-          x,
-          baseRect.bottom - depth * _windowTop,
-          slot * _windowWidth,
-          depth * _windowHeight,
-        ),
-        sideWindowColor,
-        _windowRadius,
-      );
-    }
+  final offset = dir.isHorizontal ? 0.0 : rise * .38;
+  final roof = Rect.fromLTRB(
+    footprint.left + w * .026,
+    footprint.top - w * .025,
+    footprint.right - w * .026 - offset,
+    footprint.bottom - rise,
+  );
+  paintGroundShadow(canvas, base, radius);
+  paintChassis(canvas, base, radius, color);
+  if (dir.isHorizontal) {
+    _side(canvas, _Frame(base, dir), kind, rise, w);
   } else {
-    for (var i = 0; i < _lockerCount; i++) {
-      final w = (baseRect.width - short) / _lockerCount;
-      _fill(
-        canvas,
-        Rect.fromLTWH(
-          baseRect.left + short * _lockerEndMargin + i * w + w * _lockerGap,
-          baseRect.bottom - depth * _windowTop,
-          w * _lockerWidth,
-          depth * _windowHeight,
-        ),
-        outlineShadow,
-        _windowRadius,
-      );
-    }
-  }
-  // Wheels peeking out at the bottom edge.
-  final r = depth * _wheelRadius;
-  for (final u in style.wheels) {
-    final c = Offset(
-      baseRect.left + baseRect.width * u,
-      baseRect.bottom - r * _wheelSink,
-    );
-    canvas.drawCircle(c, r, Paint()..color = tyreColor);
-    canvas.drawCircle(c, r * _hubRadius, Paint()..color = steelColor);
-  }
-}
-
-void _paintRoofDetails(
-  Canvas canvas,
-  _Frame f,
-  _VehicleStyle style,
-  Color color,
-) {
-  final light = shade(color, _detailLighten);
-  for (final p in style.panels) {
-    final rect = f.box(p.u0, p.v0, p.u1, p.v1);
-    if (p.color == glassColor) {
-      paintGlass(canvas, rect, p.radius);
-    } else if (p.color == null) {
-      _fill(
-        canvas,
-        rect.translate(0, rect.shortestSide * .07),
-        shade(color, -.1),
-        p.radius,
-      );
-      paintShell(canvas, rect, Radius.circular(p.radius), light);
-      if (p.radius == _hatchRadius) {
-        for (var i = 1; i <= 3; i++) {
-          final u = p.u0 + (p.u1 - p.u0) * i / 4;
-          canvas.drawLine(
-            f.at(u, .34),
-            f.at(u, .66),
-            Paint()
-              ..color = outlineShadow
-              ..strokeCap = StrokeCap.round
-              ..strokeWidth = rect.shortestSide * .075,
-          );
-        }
+    if (!car) {
+      // Project the window pillars along the same tilt as the roof.
+      final count = kind == VehicleKind.bus ? 9 : 5;
+      final pitch = (base.height - w * .4) / count;
+      final x = roof.right - w * .02;
+      for (var i = 0; i < count; i++) {
+        final y = base.top + w * .02 + pitch * i;
+        final pane = Path()
+          ..moveTo(x, y - rise * .4)
+          ..relativeLineTo(offset, rise * .44)
+          ..relativeLineTo(0, pitch * .87)
+          ..relativeLineTo(-offset, -rise * .44)
+          ..close();
+        canvas.drawPath(
+          pane,
+          Paint()
+            ..shader = Gradient.linear(
+              Offset(x, y),
+              Offset(x + offset, y),
+              const [Color(0xFF5985AB), glassColor],
+            ),
+        );
       }
-    } else {
-      _fill(canvas, rect, p.color!, p.radius);
     }
+    _end(canvas, base, dir == Direction.south, car, rise, w);
   }
-  if (style.ladder) _paintLadder(canvas, f, shade(color, _outlineDarken));
-  final nose = style.headlightsAt;
-  if (nose != null) _headlights(canvas, f, nose);
+  final f = _Frame(roof, dir);
+  paintShell(canvas, roof, Radius.circular(radius.x * .87), color);
+  if (car) {
+    _car(canvas, f, color, w);
+  } else {
+    _coach(canvas, f, kind, color, w);
+  }
+  _lights(canvas, f, w);
+  if (showArrow) {
+    final position = switch (kind) {
+      VehicleKind.policeCar || VehicleKind.ambulance => .24,
+      VehicleKind.fireTruck => .21,
+      VehicleKind.sedan => .45,
+      _ => .5,
+    };
+    _paintArrow(canvas, f.at(position, .5), w * (car ? .56 : .61), dir);
+  }
+  return roof;
 }
 
-// Fire truck ladder, in vehicle-local coordinates.
-const double _ladderTail = 0.08;
-const double _ladderHead = 0.74;
-const double _ladderLeft = 0.3;
-const double _ladderRight = 0.7;
-const double _railWidth = 2.2;
-const double _rungWidth = 1.4;
-const int _rungCount = 7;
-const double _firstRung = 0.12;
-const double _rungSpacing = 0.1;
-const _hiVisStripe = _Panel(
-  0.76,
-  0.12,
-  0.79,
-  0.88,
-  color: hiVisYellow,
-  radius: _stripeRadius,
-);
-const _ladderBay = _Panel(0.04, 0.12, 0.78, 0.88);
-const double _ladderBayEdge = 1;
-
-void _paintLadder(Canvas canvas, _Frame f, Color outline) {
-  final rail = Paint()
-    ..color = ladderRailColor
-    ..strokeWidth = _railWidth
-    ..strokeCap = StrokeCap.round;
-  canvas.drawLine(
-    f.at(_ladderTail, _ladderLeft),
-    f.at(_ladderHead, _ladderLeft),
-    rail,
-  );
-  canvas.drawLine(
-    f.at(_ladderTail, _ladderRight),
-    f.at(_ladderHead, _ladderRight),
-    rail,
-  );
-  final rung = Paint()
-    ..color = steelColor
-    ..strokeWidth = _rungWidth;
-  for (var i = 0; i < _rungCount; i++) {
-    final u = _firstRung + i * _rungSpacing;
-    canvas.drawLine(f.at(u, _ladderLeft), f.at(u, _ladderRight), rung);
+void _side(Canvas canvas, _Frame f, VehicleKind kind, double rise, double w) {
+  final bottom = f.rect.bottom;
+  final car = kind == VehicleKind.sedan || kind == VehicleKind.policeCar;
+  final fire = kind == VehicleKind.fireTruck;
+  final count = kind == VehicleKind.bus
+      ? 9
+      : kind == VehicleKind.coaster
+      ? 5
+      : 3;
+  if (!car) {
+    final band = Rect.fromLTRB(
+      f.rect.left + w * .11,
+      bottom - rise * 1.25,
+      f.rect.right - w * .11,
+      bottom - rise * .39,
+    );
+    fillRounded(canvas, band, sideWindowColor, w * .055);
+    final pitch = band.width / count;
+    for (var i = 0; i < count; i++) {
+      final pane = Rect.fromLTWH(
+        band.left + pitch * i + w * .023,
+        band.top,
+        pitch - w * .046,
+        band.height - w * .035,
+      );
+      if (fire) {
+        fillRounded(canvas, pane, steelColor, w * .02);
+      } else {
+        paintGlass(canvas, pane, w * .028);
+      }
+    }
+    fillRounded(
+      canvas,
+      Rect.fromLTWH(band.left, band.bottom + w * .02, band.width, w * .032),
+      const Color(0xAAFFFFFF),
+      w * .012,
+    );
   }
-  const s = _hiVisStripe;
-  _fill(canvas, f.box(s.u0, s.v0, s.u1, s.v1), s.color!, s.radius);
-  const b = _ladderBay;
-  canvas.drawRRect(
-    RRect.fromRectAndRadius(
-      f.box(b.u0, b.v0, b.u1, b.v1),
-      const Radius.circular(_partRadius),
+  final wheels = kind == VehicleKind.bus
+      ? const [.16, .265, .84]
+      : const [.19, .81];
+  for (final u in wheels) {
+    final center = Offset(f.at(u, .5).dx, bottom - w * .041);
+    final r = w * (car ? .112 : .124);
+    canvas.drawCircle(
+      center,
+      r * 1.17,
+      Paint()..color = const Color(0x880A1122),
+    );
+    canvas.drawCircle(center, r, Paint()..color = const Color(0xFF10182A));
+    canvas.drawCircle(
+      center,
+      r * .63,
+      Paint()
+        ..shader = Gradient.linear(
+          center - Offset(0, r * .6),
+          center + Offset(0, r * .6),
+          const [white, Color(0xFF657B97)],
+        ),
+    );
+    canvas.drawCircle(center, r * .32, Paint()..color = sideWindowColor);
+  }
+}
+
+/// The end facing the viewer has either a grille or a rear plate.
+void _end(
+  Canvas canvas,
+  Rect base,
+  bool front,
+  bool car,
+  double rise,
+  double w,
+) {
+  final y = base.bottom - rise;
+  if (!car) {
+    paintGlass(
+      canvas,
+      Rect.fromLTRB(
+        base.left + w * .07,
+        y - w * .09,
+        base.right - w * .07,
+        y + rise * .48,
+      ),
+      w * .075,
+    );
+  }
+  final line = base.bottom - rise * .28;
+  fillRounded(
+    canvas,
+    Rect.fromCenter(
+      center: Offset(base.center.dx, line),
+      width: w * (front ? .46 : .26),
+      height: rise * .24,
     ),
+    front ? tyreColor : steelColor,
+    w * .03,
+  );
+  for (final side in [-1, 1]) {
+    fillRounded(
+      canvas,
+      Rect.fromCenter(
+        center: Offset(base.center.dx + side * w * .342, line),
+        width: w * .145,
+        height: rise * .24,
+      ),
+      front ? headlightColor : beaconRed,
+      w * .035,
+    );
+  }
+}
+
+/// Tapered glazing wraps around the cabin. The narrower raised roof leaves
+/// both side windows and the sloping front and rear glass visible.
+void _car(Canvas canvas, _Frame f, Color color, double w) {
+  final points = [
+    f.at(.125, .29),
+    f.at(.26, .065),
+    f.at(.59, .065),
+    f.at(.79, .19),
+    f.at(.79, .81),
+    f.at(.59, .975),
+    f.at(.26, .975),
+    f.at(.125, .71),
+  ];
+  final glass = Path()..addPolygon(points, true);
+  canvas.drawPath(
+    glass,
     Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = _ladderBayEdge
-      ..color = outline,
+      ..strokeJoin = StrokeJoin.round
+      ..strokeWidth = w * .05
+      ..color = glassColor,
   );
+  canvas.drawPath(
+    glass,
+    Paint()
+      ..shader = Gradient.linear(
+        f.at(0, 0),
+        f.at(.07, 1),
+        const [
+          Color(0xFF142839),
+          Color(0xFF42769C),
+          Color(0xFF84C4E5),
+          Color(0xFF326186),
+          Color(0xFF0C1D35),
+          Color(0xFF234369),
+        ],
+        const [0, .19, .32, .34, .76, 1],
+      ),
+  );
+  for (final side in [0.0, 1.0]) {
+    final near = side == 1;
+    final edge = near ? .84 : .18;
+    final outer = near ? .98 : .04;
+    final pillar = Paint()
+      ..color = color
+      ..strokeWidth = w * .038;
+    canvas.drawLine(f.at(.30, edge), f.at(.13, near ? .77 : .23), pillar);
+    canvas.drawLine(f.at(.59, edge), f.at(.79, near ? .82 : .18), pillar);
+    canvas.drawLine(
+      f.at(.43, edge),
+      f.at(.43, outer),
+      pillar..color = tyreColor,
+    );
+    canvas.drawLine(
+      f.at(.79, near ? .75 : .25),
+      f.at(.925, near ? .68 : .32),
+      Paint()
+        ..color = const Color(0x660A1D39)
+        ..strokeWidth = w * .016,
+    );
+    final mirror = f.box(.66, side - .042, .72, side + .052);
+    fillRounded(canvas, mirror.translate(0, w * .022), tyreColor, w * .04);
+    fillRounded(canvas, mirror, color, w * .04);
+  }
+  final top = f.box(.275, .145, .603, .815);
+  fillRounded(canvas, top.translate(0, w * .046), outlineShadow, w * .095);
+  paintShell(canvas, top, Radius.circular(w * .095), color);
+  if (color == policeBodyColor) {
+    _beacons(canvas, f, .48, w);
+    fillRounded(canvas, f.box(.81, .39, .94, .61), policeBlue, w * .045);
+  }
 }
 
-// Headlights: a short strip at each front corner.
-const double _headlightLength = 0.035;
-const double _headlightInner = 0.08;
-const double _headlightOuter = 0.28;
-const double _headlightRadius = 1.2;
+void _beacons(Canvas canvas, _Frame f, double u, double w) {
+  fillRounded(canvas, f.box(u - .055, .18, u + .055, .82), tyreColor, w * .045);
+  for (final (v, c) in [(.205, beaconRed), (.51, beaconBlue)]) {
+    paintShell(
+      canvas,
+      f.box(u - .043, v, u + .043, v + .285),
+      Radius.circular(w * .035),
+      c,
+    );
+  }
+}
 
-void _headlights(Canvas canvas, _Frame f, double u) {
-  final tail = u - _headlightLength;
-  _fill(
-    canvas,
-    f.box(tail, _headlightInner, u, _headlightOuter),
-    headlightColor,
-    _headlightRadius,
-  );
-  _fill(
-    canvas,
-    f.box(tail, 1 - _headlightOuter, u, 1 - _headlightInner),
-    headlightColor,
-    _headlightRadius,
-  );
+void _coach(Canvas canvas, _Frame f, VehicleKind kind, Color color, double w) {
+  final long = kind == VehicleKind.bus;
+  final glassStart = long ? .944 : .892;
+  if (f.dir != Direction.south) {
+    paintGlass(canvas, f.box(glassStart, .055, .98, .945), w * .075);
+  }
+  for (final v in [.08, .92]) {
+    canvas.drawLine(
+      f.at(.065, v),
+      f.at(glassStart - .03, v),
+      Paint()
+        ..color = const Color(0x66FFFFFF)
+        ..strokeCap = StrokeCap.round
+        ..strokeWidth = w * .025,
+    );
+  }
+  if (kind == VehicleKind.ambulance) {
+    fillRounded(canvas, f.box(.42, .395, .68, .605), crossRed, w * .028);
+    fillRounded(canvas, f.box(.502, .19, .598, .81), crossRed, w * .028);
+    _beacons(canvas, f, .786, w);
+  } else if (kind == VehicleKind.fireTruck) {
+    fillRounded(canvas, f.box(.065, .23, .74, .77), outlineShadow, w * .05);
+    final rail = Paint()
+      ..color = steelColor
+      ..strokeWidth = w * .042;
+    for (var i = 0; i < 9; i++) {
+      final u = .09 + .076 * i;
+      canvas.drawLine(f.at(u, .30), f.at(u, .70), rail);
+    }
+    for (final v in [.29, .71]) {
+      canvas.drawLine(
+        f.at(.06, v),
+        f.at(.74, v),
+        rail
+          ..color = white
+          ..strokeWidth = w * .063,
+      );
+    }
+    _beacons(canvas, f, .815, w);
+  } else {
+    // Recessed roof vents with a raised surround and shadowed louvers.
+    final half = long ? .061 : .093;
+    for (final u in [.19, .754]) {
+      final vent = f.box(u - half, .235, u + half, .765);
+      fillRounded(canvas, vent.translate(0, w * .04), outlineShadow, w * .068);
+      paintShell(
+        canvas,
+        vent,
+        Radius.circular(w * .068),
+        Color.lerp(color, white, .27)!,
+      );
+      for (var i = -1; i <= 1; i++) {
+        final x = u + i * half * .41;
+        canvas.drawLine(
+          f.at(x, .35),
+          f.at(x, .65),
+          Paint()
+            ..strokeCap = StrokeCap.round
+            ..color = const Color(0x880E2340)
+            ..strokeWidth = w * .035,
+        );
+      }
+    }
+  }
+}
+
+void _lights(Canvas canvas, _Frame f, double w) {
+  for (final v in [.245, .755]) {
+    for (final front in [true, false]) {
+      // Lights on the near end are already on the vertical face.
+      if (!f.dir.isHorizontal && front == (f.dir == Direction.south)) continue;
+      final inset = w * .115 / f.rect.longestSide;
+      final u = front ? 1 - inset : inset;
+      final half = w * .039 / f.rect.longestSide;
+      final lamp = f.box(u - half, v - .102, u + half, v + .102);
+      fillRounded(canvas, lamp.inflate(w * .018), outlineShadow, w * .044);
+      fillRounded(canvas, lamp, front ? headlightColor : beaconRed, w * .037);
+    }
+  }
 }
 
 // Direction arrow outline, as shares of its size (pointing east).
@@ -461,7 +403,6 @@ const double _arrowShaft = 0.16;
 const double _arrowNeck = 0.08;
 const double _arrowHead = 0.36;
 const double _arrowTip = 0.55;
-const double _arrowOutline = 2.6;
 
 void _paintArrow(Canvas canvas, Offset c, double size, Direction dir) {
   final angle = switch (dir) {
@@ -487,7 +428,7 @@ void _paintArrow(Canvas canvas, Offset c, double size, Direction dir) {
     path,
     Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = _arrowOutline
+      ..strokeWidth = size * .094
       ..strokeJoin = StrokeJoin.round
       ..color = const Color(0xAA142548),
   );
