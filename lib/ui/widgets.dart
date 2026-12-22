@@ -8,7 +8,15 @@ import 'ui_style.dart';
 /// Shared screen frame: gradient backdrop, centered phone-width column and
 /// an optional title bar with a back button.
 class ScreenFrame extends StatelessWidget {
-  const ScreenFrame({super.key, required this.child, this.title, this.onBack});
+  const ScreenFrame({
+    super.key,
+    required this.child,
+    this.title,
+    this.onBack,
+    this.background,
+  });
+
+  final Gradient? background;
 
   final Widget child;
   final String? title;
@@ -19,12 +27,14 @@ class ScreenFrame extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       body: DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [AppColors.backdropTop, AppColors.backdropBottom],
-          ),
+        decoration: BoxDecoration(
+          gradient:
+              background ??
+              const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [AppColors.backdropTop, AppColors.backdropBottom],
+              ),
         ),
         child: SafeArea(
           child: Center(

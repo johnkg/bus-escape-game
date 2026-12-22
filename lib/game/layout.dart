@@ -9,6 +9,7 @@ import 'package:flame/components.dart';
 /// lane, the jam, then the booster bar (a Flutter overlay).
 class GameLayout {
   GameLayout({
+    required this.longestVehicle,
     required this.rows,
     required this.cols,
     required this.laneSlots,
@@ -18,6 +19,7 @@ class GameLayout {
   static const double width = 390;
   static const double height = 844;
 
+  final int longestVehicle;
   final int rows;
   final int cols;
 
@@ -47,27 +49,33 @@ class GameLayout {
   static const double contentWidth = 350;
   static const double _sideMargin = (width - contentWidth) / 2;
 
-  /// A jam cell is at most this much wider than a lane bay.
-  static const double _maxCellToBay = 1.15;
-
   static const double roadTop = 222;
-  static const double roadHeight = 128;
   static const double laneTop = 229;
-  static const double laneHeight = 96;
-
-  /// Centre line of the strip below the bays that vehicles drive along.
-  static const double driveY = 336;
-
-  static const double jamTop = 362;
-  static const double jamHeight = 386;
   static const double boosterTop = 768;
+  static const double _gridBottom = boosterTop - 20;
+  static const double _laneGap = 37;
+  static const double _bayPadding = 6;
+  static const double _minLaneHeight = 96;
+  static const double _available = _gridBottom - laneTop - _laneGap;
 
-  /// Jam vehicles are never much wider than a lane bay, so a car looks like
-  /// it fits the slot it is driving to.
+  // Share the vertical budget between the jam and the longest parked
+  // vehicle. The cell size stays fixed after a bus leaves or a bay unlocks.
   late final double cellSize = min(
-    min(contentWidth / cols, jamHeight / rows),
-    _bayWidth * _maxCellToBay,
+    min(contentWidth / cols, _bayWidth),
+    min(
+      (_available - _minLaneHeight) / rows,
+      (_available - _bayPadding) / (rows + longestVehicle),
+    ),
   );
+  late final double laneHeight = max(
+    _minLaneHeight,
+    cellSize * longestVehicle + _bayPadding,
+  );
+  double get roadHeight => laneTop + laneHeight + 25 - roadTop;
+  double get driveY => laneTop + laneHeight + 11;
+  double get jamTop => laneTop + laneHeight + _laneGap;
+  double get jamHeight => _gridBottom - jamTop;
+
   late final Vector2 gridOrigin = Vector2(
     (width - cols * cellSize) / 2,
     jamTop + (jamHeight - rows * cellSize) / 2,

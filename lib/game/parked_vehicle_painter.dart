@@ -10,23 +10,8 @@ import 'palette.dart';
 import 'symbols.dart';
 import 'vehicle_painter.dart';
 
-/// Use one scale for both axes, including the approach to the bay.
-/// Shorter vehicles leave some space so the different lengths stay visible.
-double laneCellSize(Rect slot, ParkedBus bus) {
-  final length = bus.capacity ~/ Bus.seatsPerCell;
-  final inner = slot.deflate(2);
-  final height =
-      inner.height *
-      switch (length) {
-        VehicleKind.sedanLength => .82,
-        VehicleKind.coasterLength => .92,
-        _ => 1.0,
-      };
-  return min(inner.width, height / length);
-}
-
-Rect _body(Rect slot, ParkedBus bus) {
-  final cell = laneCellSize(slot, bus);
+/// Match the inset and footprint of a northbound grid vehicle exactly.
+Rect parkedFootprint(Rect slot, ParkedBus bus, double cell) {
   return Rect.fromCenter(
     center: slot.center,
     width: cell,
@@ -35,21 +20,21 @@ Rect _body(Rect slot, ParkedBus bus) {
 }
 
 /// Passengers enter through the curbside door behind the windshield.
-Offset boardingDoor(Rect slot, ParkedBus bus) {
-  final body = _body(slot, bus);
+Offset boardingDoor(Rect slot, ParkedBus bus, double cell) {
+  final body = parkedFootprint(slot, bus, cell);
   return Offset(body.right - body.width * .09, body.top + body.width * .72);
 }
 
 void paintLaneVehicle(
   Canvas canvas,
   Rect slot,
-  ParkedBus bus, {
+  ParkedBus bus,
+  double cell, {
   bool symbols = false,
 }) {
-  final cell = laneCellSize(slot, bus);
   final roof = paintVehicle(
     canvas,
-    _body(slot, bus),
+    parkedFootprint(slot, bus, cell),
     bus.colorIndex,
     Direction.north,
     length: bus.capacity ~/ Bus.seatsPerCell,

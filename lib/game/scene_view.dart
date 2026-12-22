@@ -34,15 +34,15 @@ class SceneView extends PositionComponent with HasGameReference<BusEscapeGame> {
       canvas.drawLine(Offset(0, y), Offset(GameLayout.width, y), joint);
     }
     canvas.drawRect(
-      const Rect.fromLTRB(
+      Rect.fromLTRB(
         0,
-        GameLayout.roadTop + GameLayout.roadHeight,
+        GameLayout.roadTop + game.layout.roadHeight,
         GameLayout.width,
         GameLayout.height,
       ),
       Paint()..color = const Color(0xFFCED9E9),
     );
-    _paintBuilding(canvas);
+    paintDepot(canvas);
     _paintLot(canvas);
   }
 
@@ -92,7 +92,7 @@ class SceneView extends PositionComponent with HasGameReference<BusEscapeGame> {
     );
   }
 
-  void _paintBuilding(Canvas canvas) {
+  static void paintDepot(Canvas canvas) {
     final wall = RRect.fromRectAndRadius(
       _wall,
       const Radius.circular(_wallRadius),
@@ -192,7 +192,7 @@ class SceneView extends PositionComponent with HasGameReference<BusEscapeGame> {
   }
 
   /// A round blue sign with a white bus on it.
-  void _paintBusStopSign(Canvas canvas) {
+  static void _paintBusStopSign(Canvas canvas) {
     canvas.drawCircle(
       _signCenter.translate(0, _lip),
       _signRadius,
