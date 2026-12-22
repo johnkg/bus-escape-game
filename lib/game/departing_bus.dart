@@ -27,7 +27,13 @@ class DepartingBus extends TimedEffect {
     final rect = game.layout.laneSlotRect(slot);
     saveFadeLayer(canvas, rect.inflate(_layerMargin), 1 - p);
     canvas.translate(0, -p * p * _driveOff);
-    paintLaneVehicle(canvas, rect, bus, symbols: game.showSymbols);
+    paintLaneVehicle(
+      canvas,
+      rect,
+      bus,
+      game.layout.cellSize,
+      symbols: game.showSymbols,
+    );
     canvas.restore();
   }
 }

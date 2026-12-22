@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../services/progress_service.dart';
 import 'game_screen.dart';
+import 'menu_scene.dart';
+import '../game/palette.dart' show pavementColor, lotColor;
 import 'level_select_screen.dart';
 import 'progress_scope.dart';
 import 'settings_screen.dart';
@@ -11,8 +13,6 @@ import 'widgets.dart';
 class MenuScreen extends StatelessWidget {
   const MenuScreen({super.key});
 
-  static const double _logoSize = 72;
-  static const double _logoBadge = 120;
   static const double _trophySize = 18;
   static const double _sideButtonWidth = 122;
   static const double _titleStroke = 8;
@@ -24,6 +24,11 @@ class MenuScreen extends StatelessWidget {
     final streak = progress.dailyStreak(today);
     final dailyDone = progress.dailyDone(today);
     return ScreenFrame(
+      background: const LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [pavementColor, lotColor],
+      ),
       child: Column(
         children: [
           Padding(
@@ -44,37 +49,25 @@ class MenuScreen extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const ClayCard(
-                  color: AppColors.accent,
-                  radius: _logoBadge / 2,
-                  padding: EdgeInsets.zero,
-                  child: SizedBox(
-                    width: _logoBadge,
-                    height: _logoBadge,
-                    child: Icon(
-                      Icons.directions_bus_filled_rounded,
-                      size: _logoSize,
-                      color: Colors.white,
-                      shadows: labelShadows,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: Gap.xl),
                 // Long-press the title to practise any level (progress is
                 // kept).
-                GestureDetector(
-                  key: const Key('menu-title'),
-                  onLongPress: () => _jumpToLevel(context),
-                  child: Semantics(
-                    header: true,
-                    child: const OutlinedText(
-                      'Bus Escape',
-                      fontSize: FontSizes.hero,
-                      strokeWidth: _titleStroke,
+                Flexible(
+                  child: MenuScene(
+                    title: GestureDetector(
+                      key: const Key('menu-title'),
+                      onLongPress: () => _jumpToLevel(context),
+                      child: Semantics(
+                        header: true,
+                        child: const OutlinedText(
+                          'Bus Escape',
+                          fontSize: FontSizes.hero,
+                          strokeWidth: _titleStroke,
+                        ),
+                      ),
                     ),
                   ),
                 ),
-                const SizedBox(height: Gap.huge),
+                const SizedBox(height: Gap.xxxl),
                 BigButton(
                   label: 'Play',
                   subtitle: 'Level ${progress.unlockedLevel}',

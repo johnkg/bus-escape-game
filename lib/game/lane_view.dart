@@ -101,29 +101,35 @@ class LaneView extends PositionComponent with HasGameReference<BusEscapeGame> {
           : -sin(pi * (1 - left / hopDuration)) * _hopHeight;
       canvas.save();
       canvas.translate(0, lift);
-      paintLaneVehicle(canvas, r, p, symbols: game.showSymbols);
+      paintLaneVehicle(
+        canvas,
+        r,
+        p,
+        layout.cellSize,
+        symbols: game.showSymbols,
+      );
       canvas.restore();
       paintOccupancy(canvas, r, p);
     }
   }
 
   void _paintRoad(Canvas canvas) {
-    const road = Rect.fromLTWH(
+    final road = Rect.fromLTWH(
       0,
       GameLayout.roadTop,
       GameLayout.width,
-      GameLayout.roadHeight,
+      game.layout.roadHeight,
     );
     canvas.drawRect(road, Paint()..color = roadColor);
     // A separate drive strip keeps the dashed bay outlines easy to follow.
-    const stripTop = GameLayout.laneTop + GameLayout.laneHeight + 1;
+    final stripTop = GameLayout.laneTop + game.layout.laneHeight + 1;
     canvas.drawRect(
       Rect.fromLTRB(0, stripTop, road.right, road.bottom),
       Paint()..color = roadEdgeColor,
     );
     final marking = Paint()..color = const Color(0x99FFFFFF);
     for (var x = 20.0; x < road.right - 20; x += 15) {
-      canvas.drawRect(Rect.fromLTWH(x, GameLayout.driveY - 1, 8, 2), marking);
+      canvas.drawRect(Rect.fromLTWH(x, game.layout.driveY - 1, 8, 2), marking);
     }
     for (final x in [0.0, road.right - 13]) {
       for (var i = 0; i < 4; i++) {

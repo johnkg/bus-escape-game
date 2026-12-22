@@ -8,7 +8,6 @@ import 'package:flame/events.dart';
 import 'package:flutter/animation.dart';
 
 import 'bus_escape_game.dart';
-import 'parked_vehicle_painter.dart';
 import 'layers.dart';
 import 'layout.dart';
 import 'symbols.dart';
@@ -28,8 +27,6 @@ class BusComponent extends PositionComponent
 
   final Bus bus;
 
-  /// How this vehicle looks once parked in the lane.
-  late final ParkedBus _parked = ParkedBus.fromBus(bus);
   Vector2? _home;
 
   /// Seconds the hint glow has left.
@@ -111,7 +108,6 @@ class BusComponent extends PositionComponent
     final target = Vector2(bay.center.dx, bay.center.dy);
     position += size / 2;
     anchor = Anchor.center;
-    final ratio = laneCellSize(bay, _parked) / game.layout.cellSize;
     final turn = switch (bus.dir) {
       Direction.north => 0.0,
       Direction.east => -pi / 2,
@@ -120,7 +116,6 @@ class BusComponent extends PositionComponent
     };
     EffectController motion() =>
         EffectController(duration: liftSeconds, curve: Curves.easeInOutCubic);
-    add(ScaleEffect.to(Vector2.all(ratio), motion()));
     add(RotateEffect.by(turn, motion()));
     add(MoveEffect.to(target, motion(), onComplete: onArrived));
   }
@@ -131,7 +126,6 @@ class BusComponent extends PositionComponent
   double _flightT = 0;
   double _flightDuration = 1;
   Direction _heading = Direction.north;
-  int _slot = 0;
   VoidCallback? _onArrived;
 
   /// Room a vehicle leaves between itself and the lot, or the screen edge,
@@ -156,7 +150,7 @@ class BusComponent extends PositionComponent
         );
     final bay = layout.laneSlotRect(slot).center;
     final bayCentre = Vector2(bay.dx, bay.dy);
-    const driveY = GameLayout.driveY;
+    final driveY = layout.driveY;
     const w = GameLayout.width;
 
     final pts = <Vector2>[start];
@@ -204,14 +198,8 @@ class BusComponent extends PositionComponent
     _flightT = 0;
     _flightDuration = _flightTime(route);
     _onArrived = onArrived;
-    _slot = slot;
     _applyPose(route.first, route[1]);
   }
-
-  /// The size change runs over this stretch of the drive before the bay
-  /// (as shares of it): it starts at [_morphFrom] and lasts [_morphSpan].
-  static const double _morphFrom = 0.2;
-  static const double _morphSpan = 0.8;
 
   void _stepFlight(double dt) {
     final route = _route!;
@@ -230,20 +218,12 @@ class BusComponent extends PositionComponent
     final eased = Curves.easeInOutSine.transform(p);
     final total = _routeLength(route);
     var left = eased * total;
-    // Shrink from jam size to bay size while driving, so the vehicle
-    // reaches its bay already the size it will park at.
-    final firstPart = total - route.last.distanceTo(route[route.length - 2]);
-    final morph = firstPart <= 0
-        ? 1.0
-        : Curves.easeInOut.transform(
-            ((left / firstPart - _morphFrom) / _morphSpan).clamp(0.0, 1.0),
-          );
     for (var i = 1; i < route.length; i++) {
       final seg = route[i].distanceTo(route[i - 1]);
       if (left <= seg || i == route.length - 1) {
         final t = seg == 0 ? 1.0 : (left / seg).clamp(0.0, 1.0);
         position = route[i - 1] + (route[i] - route[i - 1]) * t;
-        _applyPose(route[i - 1], route[i], morph: morph);
+        _applyPose(route[i - 1], route[i]);
         break;
       }
       left -= seg;
@@ -256,15 +236,13 @@ class BusComponent extends PositionComponent
     }
   }
 
-  void _applyPose(Vector2 from, Vector2 to, {double morph = 0}) {
+  void _applyPose(Vector2 from, Vector2 to) {
     final d = to - from;
     final h = d.x.abs() > d.y.abs()
         ? (d.x > 0 ? Direction.east : Direction.west)
         : (d.y > 0 ? Direction.south : Direction.north);
     _heading = h;
-    final initial = game.layout.cellSize;
-    final target = laneCellSize(game.layout.laneSlotRect(_slot), _parked);
-    final cell = initial + (target - initial) * morph;
+    final cell = game.layout.cellSize;
     final length = cell * bus.length;
     size = h.isHorizontal ? Vector2(length, cell) : Vector2(cell, length);
   }
