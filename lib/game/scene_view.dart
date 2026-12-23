@@ -34,9 +34,9 @@ class SceneView extends PositionComponent with HasGameReference<BusEscapeGame> {
       canvas.drawLine(Offset(0, y), Offset(GameLayout.width, y), joint);
     }
     canvas.drawRect(
-      Rect.fromLTRB(
+      const Rect.fromLTRB(
         0,
-        GameLayout.roadTop + game.layout.roadHeight,
+        GameLayout.roadTop + GameLayout.roadHeight,
         GameLayout.width,
         GameLayout.height,
       ),

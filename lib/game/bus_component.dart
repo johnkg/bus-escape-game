@@ -10,6 +10,7 @@ import 'package:flutter/animation.dart';
 import 'bus_escape_game.dart';
 import 'layers.dart';
 import 'layout.dart';
+import 'parked_vehicle_painter.dart';
 import 'symbols.dart';
 import 'vehicle_painter.dart';
 
@@ -28,6 +29,19 @@ class BusComponent extends PositionComponent
   final Bus bus;
 
   Vector2? _home;
+  static const double _pullAwayResizeSeconds = .18;
+  late Size _parkingSize;
+  double _resizeTime = 0;
+
+  void _prepareForParking(int slot) {
+    final layout = game.layout;
+    _parkingSize = parkingSize(
+      layout.laneSlotRect(slot),
+      bus.length,
+      layout.cellSize,
+    );
+    _resizeTime = 0;
+  }
 
   /// Seconds the hint glow has left.
   double _hintLeft = 0;
@@ -42,6 +56,9 @@ class BusComponent extends PositionComponent
   @override
   void update(double dt) {
     if (_hintLeft > 0) _hintLeft = max(0, _hintLeft - dt);
+    if (_route != null || _lifting) {
+      _resizeTime = min(_pullAwayResizeSeconds, _resizeTime + dt);
+    }
     if (_route != null) _stepFlight(dt);
     final lift = _liftSlot;
     if (lift != null && _gate!()) {
@@ -101,6 +118,7 @@ class BusComponent extends PositionComponent
   bool Function()? _gate;
 
   void _startLift(int slot) {
+    _prepareForParking(slot);
     _lifting = true;
     final onArrived = _onArrived!;
     _onArrived = null;
@@ -150,7 +168,7 @@ class BusComponent extends PositionComponent
         );
     final bay = layout.laneSlotRect(slot).center;
     final bayCentre = Vector2(bay.dx, bay.dy);
-    final driveY = layout.driveY;
+    const driveY = GameLayout.driveY;
     const w = GameLayout.width;
 
     final pts = <Vector2>[start];
@@ -190,6 +208,7 @@ class BusComponent extends PositionComponent
   /// Drive out, along the road and into the bay.
   void exitToLane(int slot, VoidCallback onArrived, bool Function() gate) {
     _gate = gate;
+    _prepareForParking(slot);
     final route = _routeTo(slot);
     priority = ++_flyPriority; // fly above everything else
     anchor = Anchor.center;
@@ -283,7 +302,19 @@ class BusComponent extends PositionComponent
     final cell = min(size.x, size.y);
     final flying = _route != null || _lifting;
     final dir = _route != null ? _heading : bus.dir;
-    final r = Rect.fromLTWH(0, 0, size.x, size.y).deflate(cell * vehicleInset);
+    var r = Rect.fromLTWH(0, 0, size.x, size.y).deflate(cell * vehicleInset);
+    if (flying) {
+      final target = dir.isHorizontal ? _parkingSize.flipped : _parkingSize;
+      final t = Curves.easeInOut.transform(
+        _resizeTime / _pullAwayResizeSeconds,
+      );
+      final current = Size.lerp(r.size, target, t)!;
+      r = Rect.fromCenter(
+        center: r.center,
+        width: current.width,
+        height: current.height,
+      );
+    }
     final roof = paintVehicle(
       canvas,
       r,

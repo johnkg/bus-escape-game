@@ -37,7 +37,6 @@ class BusEscapeGame extends FlameGame {
 
   BusEscapeGame._(this.level, World w, this.feedback, this._symbolsEnabled)
     : layout = GameLayout(
-        longestVehicle: level.buses.fold<int>(0, (n, b) => max(n, b.length)),
         rows: level.rows,
         cols: level.cols,
         laneSlots: level.laneSlots,

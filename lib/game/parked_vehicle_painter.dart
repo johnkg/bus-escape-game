@@ -10,13 +10,29 @@ import 'palette.dart';
 import 'symbols.dart';
 import 'vehicle_painter.dart';
 
-/// Match the inset and footprint of a northbound grid vehicle exactly.
+/// Nose-up dimensions shared by the approach, boarding and departure.
+/// Keep some width on long coaches so their windows remain legible.
+Size parkingSize(Rect slot, int length, double cell) {
+  final width = cell * (1 - 2 * vehicleInset);
+  final height = cell * (length - 2 * vehicleInset);
+  final limit =
+      slot.height -
+      switch (length) {
+        VehicleKind.sedanLength => 20,
+        VehicleKind.coasterLength => 12,
+        _ => 6,
+      };
+  final ratio = min(1.0, limit / height);
+  return Size(width * sqrt(ratio), height * ratio);
+}
+
 Rect parkedFootprint(Rect slot, ParkedBus bus, double cell) {
+  final size = parkingSize(slot, bus.capacity ~/ Bus.seatsPerCell, cell);
   return Rect.fromCenter(
     center: slot.center,
-    width: cell,
-    height: cell * (bus.capacity ~/ Bus.seatsPerCell),
-  ).deflate(cell * vehicleInset);
+    width: size.width,
+    height: size.height,
+  );
 }
 
 /// Passengers enter through the curbside door behind the windshield.
