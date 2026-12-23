@@ -3,6 +3,8 @@ import 'dart:ui';
 
 import 'package:flame/components.dart';
 
+import '../core/vehicle_geometry.dart';
+
 /// Fixed design-space geometry (390x844 portrait).
 ///
 /// Top to bottom: building and HUD, passenger queue, road with the loading
@@ -56,14 +58,13 @@ class GameLayout {
   static const double laneWidth = 30;
   static const double bayPitch = 35;
   static const double bayAngle = -25 * pi / 180;
-  static const double _gridPitch = 31;
   static const double roadHeight = laneTop + laneHeight + 25 - roadTop;
   static const double driveY = laneTop + laneHeight + 11;
   static const double jamTop = laneTop + laneHeight + _laneGap;
   static const double jamHeight = _gridBottom - jamTop;
 
   late final double cellSize = min(
-    min(contentWidth / cols, _gridPitch),
+    min(contentWidth / cols, VehicleGeometry.pitch),
     jamHeight / rows,
   );
 

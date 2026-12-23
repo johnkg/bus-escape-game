@@ -78,6 +78,18 @@ class BusComponent extends PositionComponent
   }
 
   @override
+  bool containsLocalPoint(Vector2 point) {
+    if (_route != null || _lifting) return false;
+    final body = vehicleSize(
+      bus.length,
+      game.layout.cellSize,
+      horizontal: bus.dir.isHorizontal,
+    );
+    return (point.x - size.x / 2).abs() <= body.width / 2 &&
+        (point.y - size.y / 2).abs() <= body.height / 2;
+  }
+
+  @override
   void onTapDown(TapDownEvent event) => game.tapBus(bus.id);
 
   /// Drive speed on the way to the lane, in design pixels per second.
@@ -319,15 +331,6 @@ class BusComponent extends PositionComponent
       width: current.width,
       height: current.height,
     );
-    // Show every blocked cell even when a compact sprite occupies only
-    // the middle of a long puzzle piece.
-    if (!flying) {
-      final pad = Rect.fromLTWH(0, 0, size.x, size.y).deflate(1.5);
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(pad, Radius.circular(cell * .19)),
-        Paint()..color = const Color(0x253C5676),
-      );
-    }
     final roof = paintVehicle(
       canvas,
       r,

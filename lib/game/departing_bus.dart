@@ -39,6 +39,7 @@ class DepartingBus extends TimedEffect {
       bus,
       game.layout.cellSize,
       symbols: game.showSymbols,
+      open: (1 - p * 2).clamp(0.0, 1.0),
     );
     canvas.restore();
   }

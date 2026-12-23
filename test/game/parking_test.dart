@@ -9,9 +9,18 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('reference dimensions at portrait scale', () {
-    expect(vehicleSize(2, 31, horizontal: true), const Size(44, 22));
-    expect(vehicleSize(3, 31, horizontal: false), const Size(23, 43));
-    expect(vehicleSize(5, 31, horizontal: false), const Size(23, 62));
+    expect(
+      vehicleSize(2, VehicleGeometry.pitch, horizontal: true),
+      const Size(44, 22),
+    );
+    expect(
+      vehicleSize(3, VehicleGeometry.pitch, horizontal: false),
+      const Size(23, 43),
+    );
+    expect(
+      vehicleSize(5, VehicleGeometry.pitch, horizontal: false),
+      const Size(23, 62),
+    );
     expect(
       GameLayout.bayPitch * cos(GameLayout.bayAngle),
       greaterThan(GameLayout.laneWidth),

@@ -719,7 +719,7 @@ class BusEscapeGame extends FlameGame {
       if (_instantLeave.remove(id)) {
         _leaveOnArrival(bay, parked);
       } else {
-        _lane.bays[bay] = parked;
+        _lane.park(bay, parked);
       }
       move.arrived = true;
       _drain();

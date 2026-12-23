@@ -12,3 +12,4 @@ export 'rng.dart';
 export 'solver.dart';
 export 'hint.dart';
 export 'refresher.dart';
+export 'vehicle_geometry.dart';

@@ -169,7 +169,6 @@ void _paintPerson(Canvas canvas, Offset c, Color color, {double scale = 1}) {
   canvas.translate(c.dx, c.dy);
   canvas.scale(scale);
   final dark = shade(color, -.19);
-  final light = Color.lerp(color, white, .58)!;
   canvas.drawOval(
     const Rect.fromLTWH(-6, 8, 12, 3),
     Paint()..color = shadowColor,
@@ -194,7 +193,23 @@ void _paintPerson(Canvas canvas, Offset c, Color color, {double scale = 1}) {
     const Radius.circular(4),
     color,
   );
-  const head = Offset(0, -_Person.headRise);
+  paintPassengerHead(canvas, const Offset(0, -_Person.headRise), color, 1);
+  canvas.restore();
+}
+
+/// A seated passenger seen through the open roof.
+void paintPassengerHead(
+  Canvas canvas,
+  Offset center,
+  Color color,
+  double scale,
+) {
+  canvas.save();
+  canvas.translate(center.dx, center.dy);
+  canvas.scale(scale);
+  const head = Offset.zero;
+  final dark = shade(color, -.19);
+  final light = Color.lerp(color, white, .58)!;
   canvas.drawCircle(
     head.translate(0, .45),
     _Person.headRadius + .55,
@@ -212,7 +227,7 @@ void _paintPerson(Canvas canvas, Offset c, Color color, {double scale = 1}) {
       ),
   );
   canvas.drawOval(
-    const Rect.fromLTWH(-3, -9.4, 3.2, 1.5),
+    const Rect.fromLTWH(-3, -3.9, 3.2, 1.5),
     Paint()..color = const Color(0xAAFFFFFF),
   );
   _eyes(canvas, head, 1);

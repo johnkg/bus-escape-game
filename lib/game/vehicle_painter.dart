@@ -11,13 +11,9 @@ const double vehicleDepthFactor = 0.17;
 /// Visible body dimensions are independent of the puzzle's occupied cells.
 /// Horizontal coaches expose a taller side than nose-up ones.
 Size vehicleSize(int length, double cell, {required bool horizontal}) {
-  final (width, height) = switch (length) {
-    VehicleKind.sedanLength => (22.0, 44.0),
-    VehicleKind.coasterLength => (horizontal ? 28.0 : 23.0, 43.0),
-    _ => (horizontal ? 28.0 : 23.0, 62.0),
-  };
-  final size = Size(min(width, cell * .9), min(height, cell * length - 2));
-  return horizontal ? size.flipped : size;
+  final body = VehicleGeometry.size(length, horizontal);
+  final scale = cell / VehicleGeometry.pitch;
+  return Size(body.width * scale, body.height * scale);
 }
 
 /// Maps a vehicle-local (u along its length, v across) into the screen for

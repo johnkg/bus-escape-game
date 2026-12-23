@@ -1,4 +1,5 @@
 import 'bus.dart';
+import 'vehicle_geometry.dart';
 import 'game_state.dart';
 
 class TapResult {
@@ -13,13 +14,21 @@ class Rules {
   const Rules._();
 
   static bool canExit(GameState s, Bus bus) {
-    final path = bus.pathCells(s.rows, s.cols);
-    if (path.isEmpty) return true;
-    final blocked = <Cell>{
-      for (final other in s.buses)
-        if (other.id != bus.id) ...other.cells,
-    };
-    return path.every((c) => !blocked.contains(c));
+    final body = VehicleGeometry.bounds(bus);
+    for (final other in s.buses) {
+      if (other.id == bus.id) continue;
+      final obstacle = VehicleGeometry.bounds(other);
+      final dx = obstacle.x - body.x;
+      final dy = obstacle.y - body.y;
+      // Sweep the visible rectangle toward the exit. Obstacles behind
+      // the vehicle or entirely outside its travel strip cannot block it.
+      if (dx * bus.dir.dCol + dy * bus.dir.dRow <= 0) continue;
+      final overlaps = bus.dir.isHorizontal
+          ? dy.abs() * 2 < body.height + obstacle.height
+          : dx.abs() * 2 < body.width + obstacle.width;
+      if (overlaps) return false;
+    }
+    return true;
   }
 
   static TapResult tap(GameState s, int busId) {
