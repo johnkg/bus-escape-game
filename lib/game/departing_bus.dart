@@ -1,7 +1,9 @@
 import 'dart:ui';
+import 'dart:math';
 
 import '../core/core.dart';
 import 'layers.dart';
+import 'layout.dart';
 import 'paint_helpers.dart';
 import 'parked_vehicle_painter.dart';
 import 'timed_effect.dart';
@@ -26,7 +28,11 @@ class DepartingBus extends TimedEffect {
     final p = progress;
     final rect = game.layout.laneSlotRect(slot);
     saveFadeLayer(canvas, rect.inflate(_layerMargin), 1 - p);
-    canvas.translate(0, -p * p * _driveOff);
+    final distance = p * p * _driveOff;
+    canvas.translate(
+      sin(GameLayout.bayAngle) * distance,
+      -cos(GameLayout.bayAngle) * distance,
+    );
     paintLaneVehicle(
       canvas,
       rect,

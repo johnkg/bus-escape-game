@@ -73,14 +73,14 @@ class LaneView extends PositionComponent with HasGameReference<BusEscapeGame> {
   static const double _kerbHeight = 4;
   static const double _bayOutlineInset = 1;
   static const double _bayRadius = 8;
-  static const double _bayLineWidth = 2;
+  static const double _bayLineWidth = 1.5;
   static const double _plusRise = 6;
-  static const double _plusRadius = 11;
-  static const double _plusArm = 5;
+  static const double _plusRadius = 8;
+  static const double _plusArm = 4;
   static const double _plusWidth = 3;
-  static const double _priceDrop = 16;
-  static const double _dash = 6;
-  static const double _dashGap = 5;
+  static const double _priceDrop = 11;
+  static const double _dash = 4;
+  static const double _dashGap = 3;
 
   @override
   void render(Canvas canvas) {
@@ -88,11 +88,16 @@ class LaneView extends PositionComponent with HasGameReference<BusEscapeGame> {
     _paintRoad(canvas);
     for (var i = 0; i < layout.slotCount; i++) {
       final r = layout.laneSlotRect(i);
-      if (i >= layout.laneSlots) {
+      canvas.save();
+      rotateIntoBay(canvas, r);
+      final locked = i >= layout.laneSlots;
+      if (locked) {
         _paintLocked(canvas, r);
-        continue;
+      } else {
+        _paintBay(canvas, r);
       }
-      _paintBay(canvas, r);
+      canvas.restore();
+      if (locked) continue;
       final p = bays[i];
       if (p == null) continue;
       final left = hopT[i];

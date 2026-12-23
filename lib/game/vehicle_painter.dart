@@ -8,8 +8,17 @@ import 'palette.dart';
 /// How far the roof sits above the base, as a fraction of a cell.
 const double vehicleDepthFactor = 0.17;
 
-/// Clearance on each edge, as a share of the current cell size.
-const double vehicleInset = .06;
+/// Visible body dimensions are independent of the puzzle's occupied cells.
+/// Horizontal coaches expose a taller side than nose-up ones.
+Size vehicleSize(int length, double cell, {required bool horizontal}) {
+  final (width, height) = switch (length) {
+    VehicleKind.sedanLength => (22.0, 44.0),
+    VehicleKind.coasterLength => (horizontal ? 28.0 : 23.0, 43.0),
+    _ => (horizontal ? 28.0 : 23.0, 62.0),
+  };
+  final size = Size(min(width, cell * .9), min(height, cell * length - 2));
+  return horizontal ? size.flipped : size;
+}
 
 /// Maps a vehicle-local (u along its length, v across) into the screen for
 /// a vehicle heading [dir] inside [rect]. u = 0 is the tail, 1 the nose.
