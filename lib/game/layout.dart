@@ -43,23 +43,27 @@ class GameLayout {
   /// Nobody is drawn closer than this to the depot door.
   static const double _doorClearance = 8;
 
-  /// The lane and the jam span this width, centred on screen.
+  /// Maximum grid width.
   static const double contentWidth = 350;
-  static const double _sideMargin = (width - contentWidth) / 2;
 
   static const double roadTop = 222;
-  static const double laneTop = 229;
+  static const double laneTop = 235;
   static const double boosterTop = 768;
   static const double _gridBottom = boosterTop - 20;
   static const double _laneGap = 37;
-  static const double laneHeight = 96;
+  // Reference dimensions converted from a 590-wide portrait to 390 units.
+  static const double laneHeight = 56;
+  static const double laneWidth = 30;
+  static const double bayPitch = 35;
+  static const double bayAngle = -25 * pi / 180;
+  static const double _gridPitch = 31;
   static const double roadHeight = laneTop + laneHeight + 25 - roadTop;
   static const double driveY = laneTop + laneHeight + 11;
   static const double jamTop = laneTop + laneHeight + _laneGap;
   static const double jamHeight = _gridBottom - jamTop;
 
   late final double cellSize = min(
-    min(contentWidth / cols, _bayWidth),
+    min(contentWidth / cols, _gridPitch),
     jamHeight / rows,
   );
 
@@ -76,19 +80,15 @@ class GameLayout {
 
   int get slotCount => laneSlots + lockedSlots;
 
-  static const double _gap = 5;
-
-  double get _bayWidth => (contentWidth - _gap * (slotCount - 1)) / slotCount;
-
-  Rect laneSlotRect(int slot) {
-    final w = _bayWidth;
-    return Rect.fromLTWH(
-      _sideMargin + slot * (w + _gap),
-      laneTop,
-      w,
-      laneHeight,
-    );
-  }
+  /// Unrotated bounds. The bay, vehicle and tap target share a pivot.
+  Rect laneSlotRect(int slot) => Rect.fromCenter(
+    center: Offset(
+      width / 2 + (slot - (slotCount - 1) / 2) * bayPitch,
+      laneTop + laneHeight / 2,
+    ),
+    width: laneWidth,
+    height: laneHeight,
+  );
 
   /// The square of jam cell ([row], [col]).
   Rect cellRect(int row, int col) => Rect.fromLTWH(

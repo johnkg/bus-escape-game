@@ -134,7 +134,7 @@ class BusComponent extends PositionComponent
     };
     EffectController motion() =>
         EffectController(duration: liftSeconds, curve: Curves.easeInOutCubic);
-    add(RotateEffect.by(turn, motion()));
+    add(RotateEffect.by(turn + GameLayout.bayAngle, motion()));
     add(MoveEffect.to(target, motion(), onComplete: onArrived));
   }
 
@@ -243,6 +243,9 @@ class BusComponent extends PositionComponent
         final t = seg == 0 ? 1.0 : (left / seg).clamp(0.0, 1.0);
         position = route[i - 1] + (route[i] - route[i - 1]) * t;
         _applyPose(route[i - 1], route[i]);
+        if (i == route.length - 1) {
+          angle = GameLayout.bayAngle * Curves.easeInOut.transform(t);
+        }
         break;
       }
       left -= seg;
@@ -302,17 +305,27 @@ class BusComponent extends PositionComponent
     final cell = min(size.x, size.y);
     final flying = _route != null || _lifting;
     final dir = _route != null ? _heading : bus.dir;
-    var r = Rect.fromLTWH(0, 0, size.x, size.y).deflate(cell * vehicleInset);
-    if (flying) {
-      final target = dir.isHorizontal ? _parkingSize.flipped : _parkingSize;
-      final t = Curves.easeInOut.transform(
-        _resizeTime / _pullAwayResizeSeconds,
-      );
-      final current = Size.lerp(r.size, target, t)!;
-      r = Rect.fromCenter(
-        center: r.center,
-        width: current.width,
-        height: current.height,
+    final grid = vehicleSize(bus.length, cell, horizontal: dir.isHorizontal);
+    final target = flying
+        ? (dir.isHorizontal ? _parkingSize.flipped : _parkingSize)
+        : grid;
+    final current = Size.lerp(
+      grid,
+      target,
+      Curves.easeInOut.transform(_resizeTime / _pullAwayResizeSeconds),
+    )!;
+    final r = Rect.fromCenter(
+      center: Offset(size.x / 2, size.y / 2),
+      width: current.width,
+      height: current.height,
+    );
+    // Show every blocked cell even when a compact sprite occupies only
+    // the middle of a long puzzle piece.
+    if (!flying) {
+      final pad = Rect.fromLTWH(0, 0, size.x, size.y).deflate(1.5);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(pad, Radius.circular(cell * .19)),
+        Paint()..color = const Color(0x253C5676),
       );
     }
     final roof = paintVehicle(
