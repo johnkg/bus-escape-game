@@ -34,7 +34,16 @@ class LaneView extends PositionComponent with HasGameReference<BusEscapeGame> {
 
   void hop(int bay) => hopT[bay] = hopDuration;
 
+  static const _roofSeconds = .22;
+  final Map<int, double> _opening = {};
+
+  void park(int bay, ParkedBus bus) {
+    bays[bay] = bus;
+    _opening[bay] = 0;
+  }
+
   void reset() {
+    _opening.clear();
     bays.clear();
     hopT.clear();
   }
@@ -50,6 +59,8 @@ class LaneView extends PositionComponent with HasGameReference<BusEscapeGame> {
 
   @override
   void update(double dt) {
+    _opening.updateAll((_, t) => t + dt / _roofSeconds);
+    _opening.removeWhere((_, t) => t >= 1);
     for (final slot in hopT.keys.toList()) {
       final left = hopT[slot]! - dt;
       if (left <= 0) {
@@ -94,7 +105,7 @@ class LaneView extends PositionComponent with HasGameReference<BusEscapeGame> {
       if (locked) {
         _paintLocked(canvas, r);
       } else {
-        _paintBay(canvas, r);
+        paintBay(canvas, r);
       }
       canvas.restore();
       if (locked) continue;
@@ -112,6 +123,7 @@ class LaneView extends PositionComponent with HasGameReference<BusEscapeGame> {
         p,
         layout.cellSize,
         symbols: game.showSymbols,
+        open: _opening[i] ?? 1,
       );
       canvas.restore();
       paintOccupancy(canvas, r, p);
@@ -149,7 +161,7 @@ class LaneView extends PositionComponent with HasGameReference<BusEscapeGame> {
     );
   }
 
-  void _paintBay(Canvas canvas, Rect r) => _dashedRRect(
+  static void paintBay(Canvas canvas, Rect r) => _dashedRRect(
     canvas,
     RRect.fromRectAndRadius(
       r.deflate(_bayOutlineInset),
@@ -162,7 +174,7 @@ class LaneView extends PositionComponent with HasGameReference<BusEscapeGame> {
   );
 
   void _paintLocked(Canvas canvas, Rect r) {
-    _paintBay(canvas, r);
+    paintBay(canvas, r);
     final c = r.center.translate(0, -_plusRise);
     canvas.drawCircle(c, _plusRadius, Paint()..color = unlockGreen);
     final plus = Paint()

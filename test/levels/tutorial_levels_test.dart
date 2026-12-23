@@ -107,6 +107,16 @@ void main() {
       expect(lv(6).laneSlots, 2);
     });
 
+    test('10: both red vehicles can pass the ends of the minibuses', () {
+      final start = lv(10).toState();
+      final red = start.buses.where((b) => b.colorIndex == 0);
+      expect(red.map((b) => b.id), [0, 2]);
+      for (final bus in red) {
+        expect(Rules.tap(start, bus.id).moved, isTrue);
+      }
+      expect(Rules.tap(Rules.tap(start, 0).state, 2).moved, isTrue);
+    });
+
     test('10: final test has the smallest lane', () {
       expect(lv(10).laneSlots, 3);
     });
