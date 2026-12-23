@@ -665,6 +665,20 @@ class BusEscapeGame extends FlameGame {
     }
   }
 
+  /// Only vehicles still in the puzzle compete for a near miss.
+  bool isNearestVehicle(
+    BusComponent candidate,
+    Vector2 point,
+    double distanceSquared,
+  ) {
+    if (_buses[candidate.bus.id] != candidate) return false;
+    for (final other in _buses.values) {
+      if (other == candidate || !other.isMounted) continue;
+      if (other.distanceSquaredToBody(point) < distanceSquared) return false;
+    }
+    return true;
+  }
+
   void tapBus(int id) {
     final before = session.state;
     if (!_isLive) return;

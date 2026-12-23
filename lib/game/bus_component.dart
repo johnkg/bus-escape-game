@@ -77,17 +77,35 @@ class BusComponent extends PositionComponent
     _home = position.clone();
   }
 
-  @override
-  bool containsLocalPoint(Vector2 point) {
-    if (_route != null || _lifting) return false;
+  // Give narrow vehicles a finger-sized target without enlarging the
+  // footprint used by the exit rules.
+  static const double _tapMargin = 12;
+
+  double _distanceSquared(double x, double y) {
     final body = vehicleSize(
       bus.length,
       game.layout.cellSize,
       horizontal: bus.dir.isHorizontal,
     );
-    return (point.x - size.x / 2).abs() <= body.width / 2 &&
-        (point.y - size.y / 2).abs() <= body.height / 2;
+    final dx = max(0.0, (x - size.x / 2).abs() - body.width / 2);
+    final dy = max(0.0, (y - size.y / 2).abs() - body.height / 2);
+    return dx * dx + dy * dy;
   }
+
+  @override
+  bool containsLocalPoint(Vector2 point) {
+    if (_route != null || _lifting || _liftSlot != null) return false;
+    final distance = _distanceSquared(point.x, point.y);
+    if (distance > _tapMargin * _tapMargin) return false;
+    if (distance == 0) return true;
+    // Flame visits the frontmost component first. A margin must never
+    // steal a tap from a closer vehicle, even one drawn underneath it.
+    final worldPoint = position + point;
+    return game.isNearestVehicle(this, worldPoint, distance);
+  }
+
+  double distanceSquaredToBody(Vector2 worldPoint) =>
+      _distanceSquared(worldPoint.x - position.x, worldPoint.y - position.y);
 
   @override
   void onTapDown(TapDownEvent event) => game.tapBus(bus.id);
