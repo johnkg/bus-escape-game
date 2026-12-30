@@ -202,6 +202,39 @@ void main() {
     expect(find.byIcon(Icons.lock_rounded), findsWidgets);
   });
 
+  testWidgets('Levels announces status and opens the current timed board', (
+    tester,
+  ) async {
+    final progress = await loadProgress(tester, {
+      'unlocked': 13,
+      'stars_1': 3,
+      'stars_2': 1,
+    });
+    await tester.pumpWidget(BusEscapeApp(progress: progress));
+    await tester.tap(find.text('Levels'));
+    await tester.pumpAndSettle();
+
+    Finder tile(String label) => find.bySemanticsLabel(label);
+    expect(tile('Level 1, 3 stars, no timer'), findsOneWidget);
+    expect(tile('Level 2, 1 star, no timer'), findsOneWidget);
+    expect(tile('Level 14, locked'), findsOneWidget);
+    final current = tile('Level 13, current, timed');
+    expect(current, findsOneWidget);
+    await tester.tap(current);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+
+    final game = tester
+        .widget<GameWidget<BusEscapeGame>>(
+          find.byType(GameWidget<BusEscapeGame>),
+        )
+        .game!;
+    expect(game.level.id, 13);
+    expect(game.timeLeft.value, isNotNull);
+    expect(progress.unlockedLevel, 13);
+    expect(progress.stars(1), 3);
+  });
+
   testWidgets('level select shows earned stars', (tester) async {
     final progress = await loadProgress(tester, {
       'unlocked': 3,
