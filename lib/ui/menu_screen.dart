@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../levels/level_repository.dart';
 import '../services/progress_service.dart';
 import 'game_screen.dart';
 import 'menu_scene.dart';
@@ -67,7 +68,10 @@ class MenuScreen extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(height: Gap.xxxl),
+                Padding(
+                  padding: const EdgeInsets.all(Gap.s),
+                  child: _LevelPreview(number: progress.unlockedLevel),
+                ),
                 BigButton(
                   label: 'Play',
                   subtitle: 'Level ${progress.unlockedLevel}',
@@ -239,6 +243,24 @@ class _JumpDialogState extends State<_JumpDialog> {
           child: const Text('Start'),
         ),
       ],
+    );
+  }
+}
+
+class _LevelPreview extends StatelessWidget {
+  const _LevelPreview({required this.number});
+
+  final int number;
+
+  @override
+  Widget build(BuildContext context) {
+    final level = LevelRepository.levelFor(number);
+    final seconds = LevelRepository.timeLimitFor(number, level);
+    final clock = seconds == null ? 'No timer' : '${seconds.ceil()} seconds';
+    return Text(
+      '${level.buses.length} vehicles · ${level.laneSlots} lane slots · $clock',
+      textAlign: TextAlign.center,
+      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
     );
   }
 }
