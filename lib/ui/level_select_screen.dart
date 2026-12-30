@@ -35,33 +35,41 @@ class LevelSelectScreen extends StatelessWidget {
           final level = ProgressService.firstLevel + i;
           final open = level <= unlocked;
           final stars = progress.stars(level);
+          final timed = LevelRepository.isTimed(level);
+          final label = [
+            'Level $level',
+            if (!open) 'locked' else if (level == unlocked) 'current',
+            if (open && stars > 0) '$stars ${stars == 1 ? 'star' : 'stars'}',
+            if (open) timed ? 'timed' : 'no timer',
+          ].join(', ');
           return ClayButton(
             color: open
                 ? (level == unlocked ? AppColors.accent : AppColors.secondary)
                 : AppColors.panel,
             radius: Radii.xl,
             lip: Clay.smallLip,
-            semanticLabel: open ? null : 'Level $level, locked',
+            semanticLabel: label,
             onPressed: open
                 ? () => pushScreen(context, GameScreen(levelNumber: level))
                 : null,
-            child: Center(
-              child: open
-                  ? Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        ClayLabel('$level', fontSize: FontSizes.heading),
-                        if (stars > 0) StarRow(stars: stars, size: _starSize),
-                        if (LevelRepository.isTimed(level))
-                          const Icon(
-                            Icons.timer_rounded,
-                            size: _timerSize,
-                            color: Colors.white,
-                            semanticLabel: 'timed',
-                          ),
-                      ],
-                    )
-                  : const Icon(Icons.lock_rounded, color: Colors.white),
+            child: ExcludeSemantics(
+              child: Center(
+                child: open
+                    ? Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          ClayLabel('$level', fontSize: FontSizes.heading),
+                          if (stars > 0) StarRow(stars: stars, size: _starSize),
+                          if (timed)
+                            const Icon(
+                              Icons.timer_rounded,
+                              size: _timerSize,
+                              color: Colors.white,
+                            ),
+                        ],
+                      )
+                    : const Icon(Icons.lock_rounded, color: Colors.white),
+              ),
             ),
           );
         },
