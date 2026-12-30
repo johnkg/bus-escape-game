@@ -1,6 +1,7 @@
 import 'package:bus_escape_game/core/core.dart';
 import 'package:bus_escape_game/game/bus_escape_game.dart';
 import 'package:bus_escape_game/game/departing_bus.dart';
+import 'package:bus_escape_game/levels/level_repository.dart';
 import 'package:bus_escape_game/main.dart';
 import 'package:bus_escape_game/services/feedback_service.dart';
 import 'package:bus_escape_game/services/progress_service.dart';
@@ -26,6 +27,8 @@ void main() {
     expect(find.text('Play'), findsOneWidget);
     expect(find.text('Level 3'), findsOneWidget);
 
+    expect(find.text('3 vehicles · 5 lane slots · No timer'), findsOneWidget);
+
     await tester.tap(find.text('Play'));
     // Flame ticks forever, so pumpAndSettle would never return here.
     await tester.pump();
@@ -33,6 +36,21 @@ void main() {
     expect(find.byType(GameWidget<BusEscapeGame>), findsOneWidget);
     expect(find.text('Level 3'), findsWidgets); // outlined text draws twice
     expect(find.text('Moves 0'), findsOneWidget);
+  });
+
+  testWidgets('Play previews the generated timed board', (tester) async {
+    final progress = await loadProgress(tester, {'unlocked': 13});
+    await tester.pumpWidget(BusEscapeApp(progress: progress));
+    final level = LevelRepository.levelFor(13);
+    final seconds = LevelRepository.timeLimitFor(13, level)!.ceil();
+    expect(
+      find.text(
+        '${level.buses.length} vehicles · ${level.laneSlots} lane slots · '
+        '$seconds seconds',
+      ),
+      findsOneWidget,
+    );
+    expect(progress.unlockedLevel, 13);
   });
 
   testWidgets('daily challenge starts from the menu and leaves levels alone', (
