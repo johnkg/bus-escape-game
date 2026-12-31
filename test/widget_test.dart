@@ -167,8 +167,10 @@ void main() {
     expect(option, findsNothing);
     await tester.enterText(field, '13');
     await tester.pumpAndSettle();
-    expect(tester.widget<CheckboxListTile>(find.byType(CheckboxListTile)).value,
-        isFalse);
+    expect(
+      tester.widget<CheckboxListTile>(find.byType(CheckboxListTile)).value,
+      isFalse,
+    );
     await tester.tap(option);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('jump-go')));
@@ -195,6 +197,7 @@ void main() {
       await runFor(tester, 1.5);
     }
     expect(game.session.state.status, GameStatus.won);
+    await tester.pump(game.resultDelay);
     expect(saved(), before);
   });
 
