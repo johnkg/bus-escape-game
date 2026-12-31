@@ -111,6 +111,7 @@ void main() {
     await tester.longPress(find.byKey(const Key('menu-title')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('jump-field')), '13');
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('jump-go')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
@@ -143,6 +144,60 @@ void main() {
     game.update(game.timeLeft.value! + 1.0);
     await tester.pump();
     expect(progress.unlockedLevel, 1);
+    expect(saved(), before);
+  });
+
+  testWidgets('untimed practice keeps the board and saves nothing', (
+    tester,
+  ) async {
+    final progress = await loadProgress(tester, {'unlocked': 13, 'coins': 517});
+    final prefs = await SharedPreferences.getInstance();
+    Map<String, Object?> saved() => {
+      for (final key in prefs.getKeys()) key: prefs.get(key),
+    };
+    final before = saved();
+    await tester.pumpWidget(BusEscapeApp(progress: progress));
+    await tester.longPress(find.byKey(const Key('menu-title')));
+    await tester.pumpAndSettle();
+
+    final field = find.byKey(const Key('jump-field'));
+    final option = find.text('Practice without a timer');
+    await tester.enterText(field, '12');
+    await tester.pumpAndSettle();
+    expect(option, findsNothing);
+    await tester.enterText(field, '13');
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<CheckboxListTile>(find.byType(CheckboxListTile)).value,
+      isFalse,
+    );
+    await tester.tap(option);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('jump-go')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+
+    BusEscapeGame current() => tester
+        .widget<GameWidget<BusEscapeGame>>(find.byType(GameWidget<BusEscapeGame>))
+        .game!;
+    final first = current();
+    expect(first.timeLeft.value, isNull);
+    expect(first.level.toJson(), LevelRepository.levelFor(13).toJson());
+    expect(find.textContaining('Timed level!'), findsNothing);
+
+    await tester.tap(find.byKey(const Key('pause-button')));
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tap(find.text('Restart'));
+    await tester.pump(const Duration(milliseconds: 100));
+    final game = current();
+    expect(game, isNot(same(first)));
+    expect(game.timeLeft.value, isNull);
+    for (final id in Solver.solve(game.session.state).order!) {
+      game.tapBus(id);
+      await runFor(tester, 1.5);
+    }
+    expect(game.session.state.status, GameStatus.won);
+    await tester.pump(game.resultDelay);
     expect(saved(), before);
   });
 

@@ -24,6 +24,7 @@ class GameScreen extends StatefulWidget {
     this.levelNumber = 0,
     this.daily,
     this.practice = false,
+    this.untimedPractice = false,
   });
 
   final int levelNumber;
@@ -34,6 +35,9 @@ class GameScreen extends StatefulWidget {
   /// Plays a numbered level without recording progress, stars or coins
   /// (the menu's hidden level jump).
   final bool practice;
+
+  /// Applies only to this practice board and its retries.
+  final bool untimedPractice;
 
   @override
   State<GameScreen> createState() => _GameScreenState();
@@ -90,7 +94,8 @@ class _GameScreenState extends State<GameScreen> {
     );
     _game.stateNotifier.addListener(_onStateChanged);
     _game.timeUp.addListener(_onTimeUp);
-    final limit = widget.daily == null
+    final skipTimer = widget.practice && widget.untimedPractice;
+    final limit = widget.daily == null && !skipTimer
         ? LevelRepository.timeLimitFor(widget.levelNumber, _game.level)
         : null;
     if (limit != null) _game.startTimer(limit);

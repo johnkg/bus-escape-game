@@ -59,6 +59,7 @@ class MenuScreen extends StatelessWidget {
                       onLongPress: () => _jumpToLevel(context),
                       child: Semantics(
                         header: true,
+                        hint: 'Long press to practice a level',
                         child: const OutlinedText(
                           'Bus Escape',
                           fontSize: FontSizes.hero,
@@ -182,12 +183,19 @@ class _SideButton extends StatelessWidget {
 }
 
 Future<void> _jumpToLevel(BuildContext context) async {
-  final level = await showDialog<int>(
+  final choice = await showDialog<({int level, bool untimed})>(
     context: context,
     builder: (_) => const _JumpDialog(),
   );
-  if (level == null || !context.mounted) return;
-  await pushScreen(context, GameScreen(levelNumber: level, practice: true));
+  if (choice == null || !context.mounted) return;
+  await pushScreen(
+    context,
+    GameScreen(
+      levelNumber: choice.level,
+      practice: true,
+      untimedPractice: choice.untimed,
+    ),
+  );
 }
 
 /// Asks for a level number. Practice runs never touch saved progress.
@@ -200,6 +208,15 @@ class _JumpDialog extends StatefulWidget {
 
 class _JumpDialogState extends State<_JumpDialog> {
   final _controller = TextEditingController();
+  bool _untimed = false;
+
+  int? get _level {
+    final n = int.tryParse(_controller.text.trim());
+    if (n == null || n < ProgressService.firstLevel || n > _maxLevel) {
+      return null;
+    }
+    return n;
+  }
 
   /// Highest level the practice box accepts.
   static const int _maxLevel = 9999;
@@ -211,28 +228,44 @@ class _JumpDialogState extends State<_JumpDialog> {
   }
 
   void _start() {
-    final n = int.tryParse(_controller.text.trim());
-    if (n != null && n >= ProgressService.firstLevel && n <= _maxLevel) {
-      Navigator.of(context).pop(n);
-    }
+    final n = _level;
+    if (n == null) return;
+    Navigator.of(context).pop((
+      level: n,
+      untimed: _untimed && LevelRepository.isTimed(n),
+    ));
   }
 
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
       title: const Text('Practice a level'),
-      content: TextField(
-        key: const Key('jump-field'),
-        controller: _controller,
-        autofocus: true,
-        keyboardType: TextInputType.number,
-        decoration: const InputDecoration(
-          hintText: 'Level number (${ProgressService.firstLevel}-$_maxLevel)',
-          helperText: 'Practice uses a copy of your coins and boosters.\n'
-              'Progress and stars are not saved.',
-          helperMaxLines: 4,
-        ),
-        onSubmitted: (_) => _start(),
+      scrollable: true,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            key: const Key('jump-field'),
+            controller: _controller,
+            autofocus: true,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(
+              hintText: 'Level number (${ProgressService.firstLevel}-$_maxLevel)',
+              helperText: 'Practice uses a copy of your coins and boosters.\n'
+                  'Progress and stars are not saved.',
+              helperMaxLines: 4,
+            ),
+            onChanged: (_) => setState(() => _untimed = false),
+            onSubmitted: (_) => _start(),
+          ),
+          if (LevelRepository.isTimed(_level ?? 0))
+            CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Practice without a timer'),
+              value: _untimed,
+              onChanged: (value) => setState(() => _untimed = value ?? false),
+            ),
+        ],
       ),
       actions: [
         TextButton(
