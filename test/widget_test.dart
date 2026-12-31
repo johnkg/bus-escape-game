@@ -5,6 +5,7 @@ import 'package:bus_escape_game/levels/level_repository.dart';
 import 'package:bus_escape_game/main.dart';
 import 'package:bus_escape_game/services/feedback_service.dart';
 import 'package:bus_escape_game/services/progress_service.dart';
+import 'package:bus_escape_game/ui/widgets.dart' show BoosterTile;
 import 'package:flame/game.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -96,7 +97,16 @@ void main() {
   testWidgets('long-pressing the title jumps to a level without saving', (
     tester,
   ) async {
-    final progress = await loadProgress(tester);
+    final progress = await loadProgress(tester, {
+      'coins': 517,
+      'booster_hint': 2,
+      'stars_1': 3,
+    });
+    final prefs = await SharedPreferences.getInstance();
+    Map<String, Object?> saved() => {
+      for (final key in prefs.getKeys()) key: prefs.get(key),
+    };
+    final before = saved();
     await tester.pumpWidget(BusEscapeApp(progress: progress));
     await tester.longPress(find.byKey(const Key('menu-title')));
     await tester.pumpAndSettle();
@@ -113,11 +123,27 @@ void main() {
     expect(game.timeLeft.value, isNotNull); // level 13 is a timed level
     expect(find.text('Practice 13'), findsWidgets);
 
+    expect(progress.tipSeen('timed'), isFalse);
+
+    final hint = find.byKey(const Key('booster-hint'));
+    await tester.tap(hint);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(game.hintedBusId, isNotNull);
+    expect(tester.widget<BoosterTile>(hint).count, 1);
+    expect(progress.boosterCount(Booster.hint), 2);
+
+    final slots = game.session.state.lane.length;
+    game.onUnlockRequested!();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(game.session.state.lane.length, slots + 1);
+    expect(find.text('${517 - ProgressService.slotUnlockCost}'), findsWidgets);
+    expect(saved(), before);
+
     // Running the clock out must not touch saved progress.
     game.update(game.timeLeft.value! + 1.0);
     await tester.pump();
     expect(progress.unlockedLevel, 1);
-    expect(progress.coins, ProgressService.startingCoins);
+    expect(saved(), before);
   });
 
   testWidgets('settings opens the stats screen', (tester) async {

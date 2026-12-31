@@ -47,9 +47,33 @@ class _GameScreenState extends State<GameScreen> {
   String? _tip;
   bool _paused = false;
 
+  // Practice copies the player's inventory once per level, including retries.
+  final _practiceBoosters = <Booster, int>{};
+  final _practiceTips = <String>{};
+  int? _practiceCoins;
+
+  int _count(ProgressService progress, Booster booster) =>
+      _practiceBoosters[booster] ?? progress.boosterCount(booster);
+
+  Future<void> _spend(ProgressService progress, Booster booster) async {
+    if (widget.practice) {
+      if (!mounted || _practiceBoosters[booster]! <= 0) return;
+      setState(() => _practiceBoosters[booster] = _practiceBoosters[booster]! - 1);
+      return;
+    }
+    await progress.useBooster(booster);
+  }
+
   @override
   void initState() {
     super.initState();
+    if (widget.practice) {
+      final progress = ProgressScope.read(context);
+      _practiceCoins = progress.coins;
+      for (final booster in Booster.values) {
+        _practiceBoosters[booster] = progress.boosterCount(booster);
+      }
+    }
     _startGame();
   }
 
@@ -76,17 +100,23 @@ class _GameScreenState extends State<GameScreen> {
     _win = _WinSummary();
     _paused = false;
     _game.onUnlockRequested = _unlockSlot;
-    _game.onAirlift = () => progress.useBooster(Booster.clear);
+    _game.onAirlift = () => _spend(progress, Booster.clear);
   }
 
   /// A short note for anything the player has not met before: a timed level
   /// or a service vehicle. Each is shown once, ever.
   String? _firstTimeTips(ProgressService progress, {required bool timed}) {
     final tips = firstTimeTipsFor(_game.level, timed: timed);
-    final fresh = tips.entries.where((e) => !progress.tipSeen(e.key)).toList();
+    final fresh = tips.entries
+        .where((e) => !progress.tipSeen(e.key) && !_practiceTips.contains(e.key))
+        .toList();
     if (fresh.isEmpty) return null;
     for (final e in fresh) {
-      progress.markTipSeen(e.key);
+      if (widget.practice) {
+        _practiceTips.add(e.key);
+      } else {
+        progress.markTipSeen(e.key);
+      }
     }
     return fresh.map((e) => e.value).join('\n');
   }
@@ -162,9 +192,9 @@ class _GameScreenState extends State<GameScreen> {
 
   Future<void> _useUndo() async {
     final progress = ProgressScope.read(context);
-    if (progress.boosterCount(Booster.undo) <= 0 || !_game.undo()) return;
+    if (_count(progress, Booster.undo) <= 0 || !_game.undo()) return;
     FeedbackScope.read(context).emit(GameEvent.undo);
-    await progress.useBooster(Booster.undo);
+    await _spend(progress, Booster.undo);
   }
 
   /// Runs [apply] if a [booster] is left and spends it when [apply]
@@ -175,12 +205,12 @@ class _GameScreenState extends State<GameScreen> {
     String whyNot,
   ) async {
     final progress = ProgressScope.read(context);
-    if (progress.boosterCount(booster) <= 0) return;
+    if (_count(progress, booster) <= 0) return;
     if (!apply()) {
       _snack(whyNot);
       return;
     }
-    await progress.useBooster(booster);
+    await _spend(progress, booster);
   }
 
   Future<void> _useHint() => _useBooster(
@@ -203,7 +233,7 @@ class _GameScreenState extends State<GameScreen> {
   /// Clear is armed first; the booster is only spent once a vehicle is lifted.
   void _toggleClear() {
     final progress = ProgressScope.read(context);
-    if (!_game.clearArmed.value && progress.boosterCount(Booster.clear) <= 0) {
+    if (!_game.clearArmed.value && _count(progress, Booster.clear) <= 0) {
       return;
     }
     _game.toggleClear();
@@ -219,6 +249,16 @@ class _GameScreenState extends State<GameScreen> {
   Future<void> _unlockSlot() async {
     final progress = ProgressScope.read(context);
     if (!_game.canAddSlot) return;
+    const cost = ProgressService.slotUnlockCost;
+    if (widget.practice) {
+      if (_practiceCoins! < cost) {
+        _snack('Not enough coins ($cost needed).');
+      } else if (_game.addExtraSlot()) {
+        setState(() => _practiceCoins = _practiceCoins! - cost);
+        FeedbackScope.read(context).emit(GameEvent.booster);
+      }
+      return;
+    }
     if (!await progress.spendCoins(ProgressService.slotUnlockCost)) {
       if (mounted) {
         _snack('Not enough coins (${ProgressService.slotUnlockCost} needed).');
@@ -290,7 +330,7 @@ class _GameScreenState extends State<GameScreen> {
                                 : null,
                             timeLeft: _game.timeLeft,
                             moves: s.moves,
-                            coins: progress.coins,
+                            coins: _practiceCoins ?? progress.coins,
                             onPause: () => _setPaused(true),
                           ),
                           ValueListenableBuilder<int>(
@@ -370,7 +410,7 @@ class _GameScreenState extends State<GameScreen> {
     key: key,
     icon: _boosterIcons[Booster.undo]!,
     label: _boosterLabel(Booster.undo),
-    count: progress.boosterCount(Booster.undo),
+    count: _count(progress, Booster.undo),
     enabled: _game.canUndo,
     onPressed: _useUndo,
   );
@@ -385,7 +425,7 @@ class _GameScreenState extends State<GameScreen> {
     key: Key('booster-${booster.name}'),
     icon: _boosterIcons[booster]!,
     label: _boosterLabel(booster),
-    count: progress.boosterCount(booster),
+    count: _count(progress, booster),
     armed: booster == Booster.clear && armed,
     enabled: switch (booster) {
       Booster.undo => _game.canUndo,
