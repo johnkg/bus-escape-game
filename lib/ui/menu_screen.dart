@@ -228,7 +228,9 @@ class _JumpDialogState extends State<_JumpDialog> {
         keyboardType: TextInputType.number,
         decoration: const InputDecoration(
           hintText: 'Level number (${ProgressService.firstLevel}-$_maxLevel)',
-          helperText: 'Progress, stars and coins are not saved.',
+          helperText: 'Practice uses a copy of your coins and boosters.\n'
+              'Progress and stars are not saved.',
+          helperMaxLines: 4,
         ),
         onSubmitted: (_) => _start(),
       ),
