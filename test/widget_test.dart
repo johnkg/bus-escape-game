@@ -5,7 +5,7 @@ import 'package:bus_escape_game/levels/level_repository.dart';
 import 'package:bus_escape_game/main.dart';
 import 'package:bus_escape_game/services/feedback_service.dart';
 import 'package:bus_escape_game/services/progress_service.dart';
-import 'package:bus_escape_game/ui/widgets.dart' show BoosterTile;
+import 'package:bus_escape_game/ui/widgets.dart' show BoosterTile, ClayButton;
 import 'package:flame/game.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -301,6 +301,30 @@ void main() {
     expect(find.text('2'), findsOneWidget);
     expect(find.text('3'), findsNothing);
     expect(find.byIcon(Icons.lock_rounded), findsWidgets);
+  });
+
+  testWidgets('Levels previews a locked timer without allowing play', (
+    tester,
+  ) async {
+    final progress = await loadProgress(tester, {'unlocked': 12});
+    await tester.pumpWidget(BusEscapeApp(progress: progress));
+    await tester.tap(find.text('Levels'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('13'));
+    await tester.pumpAndSettle();
+
+    expect(find.bySemanticsLabel('Level 12, current, no timer'), findsOneWidget);
+    expect(find.bySemanticsLabel('Level 13, locked, timed'), findsOneWidget);
+    expect(find.bySemanticsLabel('Level 14, locked'), findsOneWidget);
+    final tile = find.ancestor(
+      of: find.text('13'),
+      matching: find.byType(ClayButton),
+    );
+    for (final icon in [Icons.lock_rounded, Icons.timer_rounded]) {
+      expect(find.descendant(of: tile, matching: find.byIcon(icon)), findsOneWidget);
+    }
+    expect(tester.widget<ClayButton>(tile).onPressed, isNull);
+    expect(progress.unlockedLevel, 12);
   });
 
   testWidgets('Levels announces status and opens the current timed board', (
