@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 
+import '../core/core.dart' show GameState, Rules;
 import '../game/palette.dart' show shade;
 import 'ui_style.dart';
 import 'widgets.dart';
@@ -149,11 +150,13 @@ class LeftSign extends StatelessWidget {
 class PauseOverlay extends StatelessWidget {
   const PauseOverlay({
     super.key,
+    this.practiceBoard,
     required this.onResume,
     required this.onRestart,
     required this.onMenu,
   });
 
+  final GameState? practiceBoard;
   final VoidCallback onResume;
   final VoidCallback onRestart;
   final VoidCallback onMenu;
@@ -163,6 +166,7 @@ class PauseOverlay extends StatelessWidget {
     return DialogCard(
       children: [
         const DialogTitle('Paused'),
+        if (practiceBoard case final board?) _ExitCheck(board),
         const SizedBox(height: Gap.xxl),
         BigButton(
           label: 'Resume',
@@ -184,6 +188,41 @@ class PauseOverlay extends StatelessWidget {
           onPressed: onMenu,
         ),
       ],
+    );
+  }
+}
+
+/// Only explain the geometry. A clear path need not be a winning move.
+class _ExitCheck extends StatefulWidget {
+  const _ExitCheck(this.board);
+
+  final GameState board;
+
+  @override
+  State<_ExitCheck> createState() => _ExitCheckState();
+}
+
+class _ExitCheckState extends State<_ExitCheck> {
+  bool _revealed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_revealed) {
+      return TextButton(
+        onPressed: () => setState(() => _revealed = true),
+        child: const Text('Count clear paths'),
+      );
+    }
+    final board = widget.board;
+    final clear = board.buses.where((bus) => Rules.canExit(board, bus)).length;
+    return Semantics(
+      liveRegion: true,
+      child: Text(
+        'Clear paths · $clear of ${board.buses.length}\n'
+        'Look straight ahead from each vehicle. '
+        'Another vehicle in its path blocks the exit.',
+        textAlign: TextAlign.center,
+      ),
     );
   }
 }
