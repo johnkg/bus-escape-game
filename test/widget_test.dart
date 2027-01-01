@@ -94,7 +94,27 @@ void main() {
     expect(find.byKey(const Key('time-chip')), findsNothing);
   });
 
-  testWidgets('long-pressing the title jumps to a level without saving', (
+  testWidgets('Practice is accessible and the title shortcut still works', (
+    tester,
+  ) async {
+    final progress = await loadProgress(tester, {'unlocked': 13});
+    await tester.pumpWidget(BusEscapeApp(progress: progress));
+    final practice = find.bySemanticsLabel('Practice');
+    expect(practice, findsOneWidget);
+    expect(tester.getSize(practice).height, greaterThanOrEqualTo(48));
+    await tester.tap(practice);
+    await tester.pumpAndSettle();
+    expect(find.text('Practice a level'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.text('Play'), findsOneWidget);
+    await tester.longPress(find.byKey(const Key('menu-title')));
+    await tester.pumpAndSettle();
+    expect(find.text('Practice a level'), findsOneWidget);
+    expect(progress.unlockedLevel, 13);
+  });
+
+  testWidgets('Practice starts timed levels by default without saving', (
     tester,
   ) async {
     final progress = await loadProgress(tester, {
@@ -108,7 +128,7 @@ void main() {
     };
     final before = saved();
     await tester.pumpWidget(BusEscapeApp(progress: progress));
-    await tester.longPress(find.byKey(const Key('menu-title')));
+    await tester.tap(find.text('Practice'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('jump-field')), '13');
     await tester.pumpAndSettle();
@@ -157,7 +177,7 @@ void main() {
     };
     final before = saved();
     await tester.pumpWidget(BusEscapeApp(progress: progress));
-    await tester.longPress(find.byKey(const Key('menu-title')));
+    await tester.tap(find.text('Practice'));
     await tester.pumpAndSettle();
 
     final field = find.byKey(const Key('jump-field'));
