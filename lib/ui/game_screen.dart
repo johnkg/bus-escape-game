@@ -32,8 +32,7 @@ class GameScreen extends StatefulWidget {
   /// Plays the daily challenge for this date instead of a numbered level.
   final DateTime? daily;
 
-  /// Plays a numbered level without recording progress, stars or coins
-  /// (the menu's hidden level jump).
+  /// Plays a numbered level without recording progress, stars or coins.
   final bool practice;
 
   /// Applies only to this practice board and its retries.
