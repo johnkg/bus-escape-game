@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/vehicle_kind.dart';
 import '../levels/level_repository.dart';
 import '../services/progress_service.dart';
 import 'game_screen.dart';
@@ -308,8 +309,18 @@ class _LevelPreview extends StatelessWidget {
     final level = LevelRepository.levelFor(number);
     final seconds = LevelRepository.timeLimitFor(number, level);
     final clock = seconds == null ? 'No timer' : '${seconds.ceil()} seconds';
-    return Text(
+    final colors = {for (final bus in level.buses) bus.colorIndex};
+    final services = [
+      if (colors.contains(policeColor)) 'Police cars',
+      if (colors.contains(fireColor)) 'Fire trucks',
+      if (colors.contains(ambulanceColor)) 'Ambulances',
+    ];
+    final details = [
       '${level.buses.length} vehicles · ${level.laneSlots} lane slots · $clock',
+      if (services.isNotEmpty) services.join(' · '),
+    ];
+    return Text(
+      details.join('\n'),
       textAlign: TextAlign.center,
       style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
     );
