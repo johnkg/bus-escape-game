@@ -318,6 +318,17 @@ void main() {
     Finder tile(String label) => find.bySemanticsLabel(label);
     expect(tile('Level 1, 3 stars, no timer'), findsOneWidget);
     expect(tile('Level 2, 1 star, no timer'), findsOneWidget);
+    final end = LevelRepository.tutorialCount;
+    final tutorial = find.text('Tutorial · Levels 1–$end');
+    final route = find.text('Main route · Level ${end + 1} onward');
+    expect(tutorial, findsOneWidget);
+    expect(route, findsOneWidget);
+    expect(tester.getBottomLeft(find.text('$end')).dy,
+        lessThan(tester.getTopLeft(route).dy));
+    expect(tester.getBottomLeft(route).dy,
+        lessThan(tester.getTopLeft(find.text('${end + 1}')).dy));
+    await tester.ensureVisible(find.text('13'));
+    await tester.pumpAndSettle();
     expect(tile('Level 14, locked'), findsOneWidget);
     final current = tile('Level 13, current, timed');
     expect(current, findsOneWidget);
