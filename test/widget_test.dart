@@ -185,6 +185,25 @@ void main() {
     expect(game.timeLeft.value, isNotNull); // level 13 is a timed level
     expect(find.text('Practice 13'), findsWidgets);
 
+    final board = game.session.state;
+    final clear = board.buses.where((bus) => Rules.canExit(board, bus)).length;
+    await tester.tap(find.byKey(const Key('pause-button')));
+    await tester.pump(const Duration(milliseconds: 400));
+    final remaining = game.timeLeft.value;
+    expect(find.textContaining('Clear paths ·'), findsNothing);
+    await tester.tap(find.text('Count clear paths'));
+    await tester.pump(const Duration(seconds: 1));
+    expect(
+      find.textContaining('Clear paths · $clear of ${board.buses.length}'),
+      findsOneWidget,
+    );
+    expect(game.timeLeft.value, remaining);
+    expect(game.session.state, same(board));
+    expect(saved(), before);
+    await tester.tap(find.text('Resume'));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.textContaining('Clear paths ·'), findsNothing);
+
     expect(progress.tipSeen('timed'), isFalse);
 
     final hint = find.byKey(const Key('booster-hint'));
@@ -657,6 +676,7 @@ void hudTests() {
     await tester.tap(find.byKey(const Key('pause-button')));
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.text('Paused'), findsOneWidget);
+    expect(find.text('Count clear paths'), findsNothing);
 
     await tester.tap(find.text('Resume'));
     await tester.pump(const Duration(milliseconds: 100));

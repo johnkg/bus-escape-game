@@ -392,6 +392,7 @@ class _GameScreenState extends State<GameScreen> {
                             ),
                           if (_paused)
                             PauseOverlay(
+                              practiceBoard: widget.practice ? s : null,
                               onResume: () => _setPaused(false),
                               onRestart: _retry,
                               onMenu: () =>
