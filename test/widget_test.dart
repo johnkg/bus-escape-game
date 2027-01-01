@@ -54,6 +54,41 @@ void main() {
     expect(progress.unlockedLevel, 13);
   });
 
+  testWidgets('Play previews only service vehicles on the actual board', (
+    tester,
+  ) async {
+    final board = Iterable.generate(300, (i) => LevelRepository.levelFor(i + 1))
+        .firstWhere((level) {
+          final colors = level.buses.map((bus) => bus.colorIndex);
+          return colors.where(isServiceColor).toSet().length == 2;
+        });
+    final progress = await loadProgress(tester, {'unlocked': board.id});
+    await tester.pumpWidget(BusEscapeApp(progress: progress));
+    final expected = [
+      for (final entry in const {
+        policeColor: 'Police cars',
+        fireColor: 'Fire trucks',
+        ambulanceColor: 'Ambulances',
+      }.entries)
+        if (board.buses.any((bus) => bus.colorIndex == entry.key)) entry.value,
+    ].join(' · ');
+    final preview = tester.widget<Text>(find.textContaining('lane slots'));
+    expect(preview.data!.split('\n').last, expected);
+    expect(find.bySemanticsLabel(RegExp(expected)), findsOneWidget);
+    expect(progress.unlockedLevel, board.id);
+    expect(progress.coins, ProgressService.startingCoins);
+
+    await tester.tap(find.text('Play'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    final game = tester
+        .widget<GameWidget<BusEscapeGame>>(
+          find.byType(GameWidget<BusEscapeGame>),
+        )
+        .game!;
+    expect(game.level.toJson(), board.toJson());
+  });
+
   testWidgets('daily challenge starts from the menu and leaves levels alone', (
     tester,
   ) async {
