@@ -200,9 +200,10 @@ class _SideButton extends StatelessWidget {
 }
 
 Future<void> _jumpToLevel(BuildContext context) async {
+  final current = ProgressScope.read(context).unlockedLevel;
   final choice = await showDialog<({int level, bool untimed})>(
     context: context,
-    builder: (_) => const _JumpDialog(),
+    builder: (_) => _JumpDialog(current),
   );
   if (choice == null || !context.mounted) return;
   await pushScreen(
@@ -217,7 +218,9 @@ Future<void> _jumpToLevel(BuildContext context) async {
 
 /// Asks for a level number. Practice runs never touch saved progress.
 class _JumpDialog extends StatefulWidget {
-  const _JumpDialog();
+  const _JumpDialog(this.current);
+
+  final int current;
 
   @override
   State<_JumpDialog> createState() => _JumpDialogState();
@@ -237,6 +240,17 @@ class _JumpDialogState extends State<_JumpDialog> {
 
   /// Highest level the practice box accepts.
   static const int _maxLevel = 9999;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.current > _maxLevel) return;
+    final text = widget.current.toString();
+    _controller.value = TextEditingValue(
+      text: text,
+      selection: TextSelection(baseOffset: 0, extentOffset: text.length),
+    );
+  }
 
   @override
   void dispose() {
@@ -267,7 +281,7 @@ class _JumpDialogState extends State<_JumpDialog> {
             autofocus: true,
             keyboardType: TextInputType.number,
             decoration: const InputDecoration(
-              hintText: 'Level number (${ProgressService.firstLevel}-$_maxLevel)',
+              labelText: 'Level number (${ProgressService.firstLevel}-$_maxLevel)',
               helperText: 'Practice uses a copy of your coins and boosters.\n'
                   'Progress and stars are not saved.',
               helperMaxLines: 4,

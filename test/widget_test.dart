@@ -140,12 +140,18 @@ void main() {
     await tester.tap(practice);
     await tester.pumpAndSettle();
     expect(find.text('Practice a level'), findsOneWidget);
+    final field = find.byKey(const Key('jump-field'));
+    expect(tester.widget<TextField>(field).controller!.text, '13');
+    await tester.enterText(field, '12');
+    await tester.pumpAndSettle();
+    expect(find.text('Practice without a timer'), findsNothing);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(find.text('Play'), findsOneWidget);
     await tester.longPress(find.byKey(const Key('menu-title')));
     await tester.pumpAndSettle();
     expect(find.text('Practice a level'), findsOneWidget);
+    expect(tester.widget<TextField>(field).controller!.text, '13');
     expect(progress.unlockedLevel, 13);
   });
 
@@ -217,11 +223,8 @@ void main() {
 
     final field = find.byKey(const Key('jump-field'));
     final option = find.text('Practice without a timer');
-    await tester.enterText(field, '12');
-    await tester.pumpAndSettle();
-    expect(option, findsNothing);
-    await tester.enterText(field, '13');
-    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(field).controller!.text, '13');
+    expect(option, findsOneWidget);
     expect(
       tester.widget<CheckboxListTile>(find.byType(CheckboxListTile)).value,
       isFalse,
