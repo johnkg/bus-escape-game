@@ -34,16 +34,32 @@ class MenuScreen extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(Gap.xl, Gap.l, Gap.xl, 0),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                InfoChip(
-                  icon: Icons.monetization_on,
-                  iconColor: AppColors.gold,
-                  text: '${progress.coins}',
-                  semanticLabel: '${progress.coins} coins',
-                ),
-              ],
+            child: SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: Gap.m,
+                runSpacing: Gap.s,
+                children: [
+                  FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.card,
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size(48, 48),
+                    ),
+                    onPressed: () => _jumpToLevel(context),
+                    icon: const Icon(Icons.school_rounded),
+                    label: const Text('Practice'),
+                  ),
+                  InfoChip(
+                    icon: Icons.monetization_on,
+                    iconColor: AppColors.gold,
+                    text: '${progress.coins}',
+                    semanticLabel: '${progress.coins} coins',
+                  ),
+                ],
+              ),
             ),
           ),
           Expanded(
