@@ -33,7 +33,7 @@ class LevelSelectScreen extends StatelessWidget {
         'Level $level',
         if (!open) 'locked' else if (level == unlocked) 'current',
         if (open && stars > 0) '$stars ${stars == 1 ? 'star' : 'stars'}',
-        if (open) timed ? 'timed' : 'no timer',
+        if (timed) 'timed' else if (open) 'no timer',
       ].join(', ');
       return ClayButton(
         color: open
@@ -47,17 +47,26 @@ class LevelSelectScreen extends StatelessWidget {
             : null,
         child: ExcludeSemantics(
           child: Center(
-            child: open
+            child: open || timed
                 ? Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       ClayLabel('$level', fontSize: FontSizes.heading),
-                      if (stars > 0) StarRow(stars: stars, size: _starSize),
+                      if (open && stars > 0)
+                        StarRow(stars: stars, size: _starSize),
                       if (timed)
-                        const Icon(
-                          Icons.timer_rounded,
-                          size: _timerSize,
-                          color: Colors.white,
+                        IconTheme(
+                          data: const IconThemeData(
+                            size: _timerSize,
+                            color: Colors.white,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (!open) const Icon(Icons.lock_rounded),
+                              const Icon(Icons.timer_rounded),
+                            ],
+                          ),
                         ),
                     ],
                   )
