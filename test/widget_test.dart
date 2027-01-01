@@ -256,6 +256,19 @@ void main() {
     }
     expect(game.session.state.status, GameStatus.won);
     await tester.pump(game.resultDelay);
+    expect(find.text('Practice clear!'), findsOneWidget);
+    expect(
+      find.text('Practice stars and progress are not saved.'),
+      findsOneWidget,
+    );
+    expect(find.text('Next level'), findsNothing);
+    expect(saved(), before);
+
+    await tester.tap(find.text('Next practice'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('Practice 14'), findsWidgets);
+    expect(current().level.toJson(), LevelRepository.levelFor(14).toJson());
     expect(saved(), before);
   });
 
@@ -772,6 +785,8 @@ void animationTests() {
 
       await runFor(tester, 3);
       expect(find.text('Level clear!'), findsOneWidget);
+      expect(find.text('Next level'), findsOneWidget);
+      expect(find.text('Next practice'), findsNothing);
       // A clean run: no blocked taps, no boosters.
       expect(progress.stars(1), 3);
       expect(progress.coins, ProgressService.startingCoins + 50);

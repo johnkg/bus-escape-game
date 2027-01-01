@@ -17,6 +17,7 @@ class ResultOverlay extends StatelessWidget {
     this.rewarded = false,
     this.coins = 0,
     this.daily = false,
+    this.practice = false,
     this.timedOut = false,
     this.fast = false,
     this.streak = 0,
@@ -40,6 +41,7 @@ class ResultOverlay extends StatelessWidget {
 
   /// The daily challenge: no next level, and the streak is shown.
   final bool daily;
+  final bool practice;
 
   /// Lost because the clock ran out.
   final bool timedOut;
@@ -54,11 +56,16 @@ class ResultOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final winTitle = switch ((daily, practice)) {
+      (true, _) => 'Daily clear!',
+      (_, true) => 'Practice clear!',
+      _ => 'Level clear!',
+    };
     return DialogCard(
       children: [
         DialogTitle(
           won
-              ? (daily ? 'Daily clear!' : 'Level clear!')
+              ? winTitle
               : (timedOut ? "Time's up!" : 'Lane full!'),
         ),
         const SizedBox(height: Gap.l),
@@ -76,6 +83,14 @@ class ResultOverlay extends StatelessWidget {
             textAlign: TextAlign.center,
             style: const TextStyle(color: AppColors.textMuted),
           ),
+          if (practice)
+            const Padding(
+              padding: EdgeInsets.only(top: Gap.m),
+              child: Text(
+                'Practice stars and progress are not saved.',
+                textAlign: TextAlign.center,
+              ),
+            ),
           if (coins > 0)
             Padding(
               padding: const EdgeInsets.only(top: Gap.m),
@@ -122,7 +137,7 @@ class ResultOverlay extends StatelessWidget {
         ],
         if (won && !daily) ...[
           BigButton(
-            label: 'Next level',
+            label: practice ? 'Next practice' : 'Next level',
             icon: Icons.arrow_forward_rounded,
             onPressed: onNext,
           ),

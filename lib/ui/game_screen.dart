@@ -364,6 +364,7 @@ class _GameScreenState extends State<GameScreen> {
                               rewarded: _win.rewarded,
                               coins: _win.coins,
                               daily: widget.daily != null,
+                              practice: widget.practice,
                               timedOut: _game.timeUp.value,
                               fast: _win.fast,
                               streak: _win.streak,
